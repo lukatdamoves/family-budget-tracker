@@ -56,13 +56,20 @@
     <section id="loginScreen" class="card hidden">
       <h2>Log in</h2>
       <div id="loginProfiles" class="profile-grid" role="radiogroup" aria-label="Choose person"></div>
-      <form id="loginForm" class="form-grid">
-        <label>PIN
-          <input id="loginPin" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,8}" required placeholder="Enter PIN" />
-        </label>
-        <button class="primary" type="submit">Log in</button>
-      </form>
     </section>
+
+    <div id="pinModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+      <form id="loginForm" class="modal-card form-grid">
+        <h3 id="pinModalTitle">Log in</h3>
+        <label>PIN
+          <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,8}" required placeholder="Enter PIN" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="pinCancelBtn">Cancel</button>
+          <button class="primary" type="submit">Log in</button>
+        </div>
+      </form>
+    </div>
 
     <section id="appScreen" class="hidden">
       <div class="card hero">

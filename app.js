@@ -29,7 +29,7 @@
     reads: [],
     selectedMonth: currentMonth(),
     filter: 'all',
-    selectedLoginProfile: 'mom',
+    selectedLoginProfile: '',
     openEntryId: null,
     proofCache: {},
     swRegistration: null
@@ -195,6 +195,8 @@
   function bindEvents() {
     $('setupForm').addEventListener('submit', handleSetup);
     $('loginForm').addEventListener('submit', handleLogin);
+    $('pinCancelBtn').addEventListener('click', closePinModal);
+    $('pinModal').addEventListener('click', (e) => { if (e.target === $('pinModal')) closePinModal(); });
     $('logoutBtn').addEventListener('click', logout);
     $('prevMonthBtn').addEventListener('click', () => setMonth(addMonths(state.selectedMonth, -1)));
     $('nextMonthBtn').addEventListener('click', () => setMonth(addMonths(state.selectedMonth, 1)));
@@ -218,7 +220,7 @@
     $('notifBtn').addEventListener('click', handleNotifClick);
     $('closeProofBtn').addEventListener('click', closeProof);
     $('proofOverlay').addEventListener('click', (e) => { if (e.target === $('proofOverlay')) closeProof(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProof(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); } });
   }
 
   function setMonth(monthStr) {
@@ -240,12 +242,26 @@
         ${escapeHtml(p.display_name)}
       </button>`).join('');
     wrap.querySelectorAll('button[data-profile]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedLoginProfile = btn.dataset.profile;
-        renderLoginProfiles();
-        $('loginPin').focus();
-      });
+      btn.addEventListener('click', () => openPinModal(btn.dataset.profile));
     });
+  }
+
+  function openPinModal(profileId) {
+    state.selectedLoginProfile = profileId;
+    renderLoginProfiles();
+    const profile = (state.profiles || []).find((p) => p.id === profileId);
+    $('pinModalTitle').textContent = profile ? profile.display_name : 'Log in';
+    $('loginPin').value = '';
+    $('pinModal').classList.remove('hidden');
+    setTimeout(() => $('loginPin').focus(), 50);
+  }
+
+  function closePinModal() {
+    if ($('pinModal').classList.contains('hidden')) return;
+    $('pinModal').classList.add('hidden');
+    $('loginPin').value = '';
+    state.selectedLoginProfile = '';
+    renderLoginProfiles();
   }
 
   async function handleSetup(e) {
@@ -277,6 +293,7 @@
       const result = await rpc('fbt_login', { p_profile_id: state.selectedLoginProfile, p_pin: $('loginPin').value.trim() });
       state.token = result.token;
       localStorage.setItem(TOKEN_KEY, state.token);
+      $('pinModal').classList.add('hidden');
       $('loginPin').value = '';
       await loadState();
       showScreen('app');
