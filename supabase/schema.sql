@@ -440,11 +440,11 @@ begin
   if coalesce(p_void, true) then
     update public.fbt_entries
     set voided_by = v_me, voided_at = now(), void_note = v_note
-    where id = p_entry_id and kind = 'spent';
+    where id = p_entry_id;
   else
     update public.fbt_entries
     set voided_by = null, voided_at = null, void_note = null
-    where id = p_entry_id and kind = 'spent';
+    where id = p_entry_id;
   end if;
   if not found then
     raise exception 'entry not found';

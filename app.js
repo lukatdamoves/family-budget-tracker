@@ -796,18 +796,21 @@
     let rows = data.monthEntries;
     if (state.filter === 'not_reviewed') rows = rows.filter((e) => e.kind === 'spent' && !e.voided_at && !e.reviewed_at);
     if (state.filter === 'reviewed') rows = rows.filter((e) => e.kind === 'spent' && !e.voided_at && e.reviewed_at);
-    if (state.filter === 'voided') rows = rows.filter((e) => e.kind === 'spent' && e.voided_at);
+    if (state.filter === 'voided') rows = rows.filter((e) => e.voided_at);
     if (!rows.length) {
       list.innerHTML = '<div class="empty">No entries for this view yet.</div>';
       return;
     }
     list.innerHTML = rows.map((e) => {
       if (e.kind === 'sent') {
-        return `<article class="entry sent">
+        const voidBtn = isMomOrJames()
+          ? `<button type="button" class="small-btn" data-void-money="${e.id}" data-void="${e.voided_at ? '0' : '1'}">${e.voided_at ? 'Unvoid' : 'Void'}</button>`
+          : '';
+        return `<article class="entry sent ${e.voided_at ? 'voided' : ''}">
           <div class="entry-main"><div><div class="entry-title">Money sent by ${escapeHtml(profileName(e.actor_id))}</div>
           <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))}${e.explanation ? ' · ' + escapeHtml(e.explanation) : ''}</div></div>
           <div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div>
-          <div class="badges">${entryBadges(e)}</div></article>`;
+          <div class="badges">${entryBadges(e)}${voidBtn}</div></article>`;
       }
       return `<button type="button" class="entry ${e.voided_at ? 'voided' : ''}" data-entry="${e.id}">
         <div class="entry-main"><div><div class="entry-title">${escapeHtml(profileName(e.actor_id))} · ${escapeHtml(e.category || 'Other')}</div>
@@ -818,6 +821,17 @@
     list.querySelectorAll('button[data-entry]').forEach((btn) => {
       btn.addEventListener('click', () => openProof(btn.dataset.entry));
     });
+    list.querySelectorAll('button[data-void-money]').forEach((btn) => {
+      btn.addEventListener('click', () => voidMoneyEntry(btn.dataset.voidMoney, btn.dataset.void === '1'));
+    });
+  }
+
+  async function voidMoneyEntry(entryId, voidIt) {
+    try {
+      await rpc('fbt_void_entry', { p_token: state.token, p_entry_id: entryId, p_note: voidIt ? 'Voided money entry' : '', p_void: Boolean(voidIt) });
+      showStatus(voidIt ? 'Money entry voided.' : 'Money entry unvoided.');
+      await loadState();
+    } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
 
   async function openProof(entryId) {

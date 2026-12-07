@@ -97,6 +97,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .sidebar p, .sidebar li { color: var(--text); line-height: 1.5; }
 .sidebar ol { padding-left: 20px; margin: 6px 0; }
 .sidebar li { margin-bottom: 8px; }
+.small-btn { border-radius: 999px; padding: 4px 10px; font-size: .76rem; font-weight: 800; }
+.entry.voided .entry-amount { text-decoration: line-through; opacity: .6; }
 .hero-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .label { color: var(--muted); font-size: .82rem; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
 .amount { font-size: clamp(2rem, 10vw, 3.4rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; margin: 6px 0; }
