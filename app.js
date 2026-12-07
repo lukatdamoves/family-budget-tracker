@@ -237,7 +237,7 @@
     ];
     wrap.innerHTML = profiles.map((p) => `
       <button type="button" class="profile-btn ${state.selectedLoginProfile === p.id ? 'active' : ''}" data-profile="${escapeHtml(p.id)}" role="radio" aria-checked="${state.selectedLoginProfile === p.id}">
-        ${escapeHtml(p.display_name)}<span>${p.role === 'mom' ? 'Adds money, reviews proof' : p.role === 'admin' ? 'Admin' : 'Posts spending + proof'}</span>
+        ${escapeHtml(p.display_name)}
       </button>`).join('');
     wrap.querySelectorAll('button[data-profile]').forEach((btn) => {
       btn.addEventListener('click', () => {
