@@ -175,11 +175,48 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .chip { border-radius: 999px; padding: 8px 11px; font-size: .88rem; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 summary { cursor: pointer; font-weight: 800; }
+/* Mobile-first polish + motion */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes popIn { from { opacity: 0; transform: scale(.95) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes slideIn { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.card { animation: fadeUp .35s ease both; }
+.profile-grid .profile-btn { animation: fadeUp .3s ease both; }
+.profile-grid .profile-btn:nth-child(2) { animation-delay: .04s; }
+.profile-grid .profile-btn:nth-child(3) { animation-delay: .08s; }
+.profile-grid .profile-btn:nth-child(4) { animation-delay: .12s; }
+.profile-grid .profile-btn:nth-child(5) { animation-delay: .16s; }
+.modal-card { animation: popIn .2s ease both; }
+.sidebar { animation: slideIn .24s ease both; }
+.overlay { animation: fadeIn .18s ease both; }
+.sheet { animation: fadeUp .25s ease both; }
+button { transition: transform .12s ease, background .15s ease, box-shadow .15s ease; min-height: 44px; }
+button:active { transform: scale(.98); }
+.profile-btn { min-height: 64px; border-radius: 16px; }
+.profile-btn:hover { box-shadow: 0 4px 14px rgba(23, 32, 42, .08); }
+.entry { transition: transform .12s ease, box-shadow .15s ease; }
+button.entry:active { transform: scale(.99); }
+input, select, textarea { font-size: 16px; }
+.topbar { position: sticky; top: 0; z-index: 6; background: rgba(247, 248, 250, .92); backdrop-filter: blur(8px); padding: 10px 2px; margin-top: 0; }
+.logo { width: 44px !important; height: 44px !important; object-fit: cover; }
+.gate-logo { width: 96px !important; height: 96px !important; object-fit: cover; }
 @media (max-width: 680px) {
   .form-grid, .grid-two, .summary-columns, .detail-grid { grid-template-columns: 1fr; }
-  .summary-grid { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .summary-item { padding: 10px 8px; }
+  .summary-item span { font-size: .72rem; }
+  .summary-item strong { font-size: .98rem; }
   .hero-top { display: grid; }
   .me-box { text-align: left; }
   .profile-grid { grid-template-columns: 1fr; }
   .sheet { border-radius: 18px 18px 0 0; }
+  .shell { padding: 10px 12px calc(28px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.25rem; }
+  .card { border-radius: 20px; padding: 18px 16px; }
+  .modal-card { border-radius: 22px; }
+  .modal-actions button { min-height: 50px; }
+  #loginPin { text-align: center; font-size: 1.4rem; letter-spacing: .35em; padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

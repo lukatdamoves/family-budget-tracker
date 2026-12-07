@@ -358,8 +358,19 @@
 
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // A new service worker took over: reload once so HTML/CSS/JS match.
+      if (hadController && !sessionStorage.getItem('fbt_sw_reloaded')) {
+        sessionStorage.setItem('fbt_sw_reloaded', '1');
+        location.reload();
+      }
+    });
     navigator.serviceWorker.register('sw.js')
-      .then((registration) => { state.swRegistration = registration; })
+      .then((registration) => {
+        state.swRegistration = registration;
+        registration.update().catch(() => null);
+      })
       .catch(() => null);
   }
 

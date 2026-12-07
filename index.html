@@ -12,13 +12,13 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
       <div class="brand">
-        <img class="logo" src="icon-192.png" alt="Family Budget Tracker logo" />
+        <img class="logo" src="icon-192.png" width="44" height="44" alt="Family Budget Tracker logo" />
         <div>
           <h1>Family Budget Tracker</h1>
           <p id="notifStatus" class="muted small hidden" role="status"></p>
@@ -38,7 +38,7 @@
     </div>
 
     <section id="gateScreen" class="card gate hidden">
-      <img class="gate-logo" src="icon-512.png" alt="Family Budget Tracker logo" />
+      <img class="gate-logo" src="icon-512.png" width="96" height="96" alt="Family Budget Tracker logo" />
       <h2>Family Budget Tracker</h2>
       <p>Install as PWA to access the full app.</p>
       <button id="gateInstallBtn" class="primary hidden" type="button">Install app</button>
@@ -264,7 +264,7 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
-  <script src="app.js" defer></script>
+  <script src="config.js?v=7"></script>
+  <script src="app.js?v=7" defer></script>
 </body>
 </html>
