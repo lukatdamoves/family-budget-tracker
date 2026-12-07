@@ -81,9 +81,17 @@ button.ghost { background: transparent; }
 button.danger-outline { color: var(--red); border-color: #efb8b4; }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .profile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
-.profile-btn { text-align: left; padding: 14px; }
+.profile-btn { display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px; }
 .profile-btn.active { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: #f2f7ff; }
-.profile-btn span { display: block; color: var(--muted); font-size: .84rem; font-weight: 500; margin-top: 2px; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; background: #e7f0fe; color: var(--blue); display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
+.profile-name { flex: 1; font-weight: 750; font-size: 1.05rem; }
+.chev { color: var(--muted); font-size: 1.4rem; line-height: 1; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.gate { text-align: center; padding: 30px 20px; }
+.gate-logo { width: 96px; height: 96px; border-radius: 24px; }
+.gate .primary { margin-top: 14px; }
+.linklike { background: none; border: none; color: var(--blue); text-decoration: underline; font-size: .9rem; margin-top: 16px; cursor: pointer; }
 .hero-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .label { color: var(--muted); font-size: .82rem; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
 .amount { font-size: clamp(2rem, 10vw, 3.4rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; margin: 6px 0; }

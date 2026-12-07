@@ -147,10 +147,19 @@
   function canSpend() { return state.me && ['mau', 'maku', 'james'].includes(state.me.id); }
 
   function showScreen(name) {
+    $('gateScreen').classList.toggle('hidden', name !== 'gate');
     $('setupScreen').classList.toggle('hidden', name !== 'setup');
     $('loginScreen').classList.toggle('hidden', name !== 'login');
     $('appScreen').classList.toggle('hidden', name !== 'app');
     $('logoutBtn').classList.toggle('hidden', name !== 'app');
+  }
+
+  function updateGateUI() {
+    const installBtn = $('gateInstallBtn');
+    if (!installBtn) return;
+    installBtn.classList.toggle('hidden', !deferredInstallPrompt);
+    $('gateIosSteps').classList.toggle('hidden', Boolean(deferredInstallPrompt) || !isIOS());
+    $('gateAndroidSteps').classList.toggle('hidden', Boolean(deferredInstallPrompt) || isIOS());
   }
 
   async function init() {
@@ -161,6 +170,11 @@
     $('spendDate').value = todayISO();
     $('monthInput').value = state.selectedMonth;
     renderLoginProfiles();
+    if (!isStandalone() && !sessionStorage.getItem('fbt_browser_ok')) {
+      showScreen('gate');
+      updateGateUI();
+      return;
+    }
     if (!configReady()) {
       $('configWarning').classList.remove('hidden');
       showScreen('login');
@@ -217,6 +231,11 @@
     $('clearExamplesBtn').addEventListener('click', handleClearExamples);
     $('changePinForm').addEventListener('submit', handleChangePin);
     $('installBtn').addEventListener('click', handleInstallClick);
+    $('gateInstallBtn').addEventListener('click', handleInstallClick);
+    $('gateContinueBtn').addEventListener('click', () => {
+      sessionStorage.setItem('fbt_browser_ok', '1');
+      location.reload();
+    });
     $('notifBtn').addEventListener('click', handleNotifClick);
     $('closeProofBtn').addEventListener('click', closeProof);
     $('proofOverlay').addEventListener('click', (e) => { if (e.target === $('proofOverlay')) closeProof(); });
@@ -237,9 +256,12 @@
       { id: 'maku', display_name: 'Maku', role: 'sibling' },
       { id: 'james', display_name: 'James', role: 'admin' }
     ];
+    const initials = { mom: 'Mo', mau: 'Mu', maku: 'Mk', james: 'Ja' };
     wrap.innerHTML = profiles.map((p) => `
       <button type="button" class="profile-btn ${state.selectedLoginProfile === p.id ? 'active' : ''}" data-profile="${escapeHtml(p.id)}" role="radio" aria-checked="${state.selectedLoginProfile === p.id}">
-        ${escapeHtml(p.display_name)}
+        <span class="avatar">${escapeHtml(initials[p.id] || p.display_name.slice(0, 2))}</span>
+        <span class="profile-name">${escapeHtml(p.display_name)}</span>
+        <span class="chev">›</span>
       </button>`).join('');
     wrap.querySelectorAll('button[data-profile]').forEach((btn) => {
       btn.addEventListener('click', () => openPinModal(btn.dataset.profile));
@@ -360,13 +382,16 @@
       e.preventDefault();
       deferredInstallPrompt = e;
       updateInstallButton();
+      updateGateUI();
     });
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
       updateInstallButton();
+      updateGateUI();
       showStatus('App installed. Open Budget Tracker from your home screen.');
     });
     updateInstallButton();
+    updateGateUI();
   }
 
   async function handleInstallClick() {

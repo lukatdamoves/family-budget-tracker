@@ -3,7 +3,7 @@
    Bump CACHE_VERSION whenever the app shell files change. */
 'use strict';
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `family-budget-tracker-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -60,7 +60,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache-first, then network (and refresh the cache copy).
+  // Code assets (JS/CSS/manifest/config): network-first so updates land
+  // immediately, cache fallback when offline.
+  const isCode = /\.(js|css|webmanifest)$/.test(url.pathname);
+  if (isCode) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Images/icons: cache-first, then network (and refresh the cache copy).
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;

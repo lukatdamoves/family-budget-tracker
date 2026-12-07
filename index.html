@@ -17,9 +17,12 @@
 <body>
   <main class="shell">
     <header class="topbar">
-      <div>
-        <h1>Family Budget Tracker</h1>
-        <p id="notifStatus" class="muted small hidden" role="status"></p>
+      <div class="brand">
+        <img class="logo" src="icon-192.png" alt="Family Budget Tracker logo" />
+        <div>
+          <h1>Family Budget Tracker</h1>
+          <p id="notifStatus" class="muted small hidden" role="status"></p>
+        </div>
       </div>
       <div class="topbar-actions">
         <button id="installBtn" class="ghost hidden" type="button">Install app</button>
@@ -32,6 +35,18 @@
     <div id="configWarning" class="warning hidden">
       Supabase is not configured yet. Fill <code>config.js</code> with your Supabase URL and anon key, then reload.
     </div>
+
+    <section id="gateScreen" class="card gate hidden">
+      <img class="gate-logo" src="icon-512.png" alt="Family Budget Tracker logo" />
+      <h2>Family Budget Tracker</h2>
+      <p>Install as PWA to access the full app.</p>
+      <button id="gateInstallBtn" class="primary hidden" type="button">Install app</button>
+      <p id="gateIosSteps" class="hidden">On iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+      <p id="gateAndroidSteps" class="hidden">On Android: tap the browser menu, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+      <div>
+        <button id="gateContinueBtn" class="linklike" type="button">Continue in browser</button>
+      </div>
+    </section>
 
     <section id="setupScreen" class="card hidden">
       <h2>First setup</h2>
