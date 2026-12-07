@@ -4,6 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Family Budget Tracker</title>
+  <meta name="theme-color" content="#1769d6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Budget Tracker" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,8 +20,13 @@
       <div>
         <h1>Family Budget Tracker</h1>
         <p class="muted">Mom sends the budget. Mau and Maku post proof for every spend.</p>
+        <p id="notifStatus" class="muted small hidden" role="status"></p>
       </div>
-      <button id="logoutBtn" class="ghost hidden" type="button">Log out</button>
+      <div class="topbar-actions">
+        <button id="installBtn" class="ghost hidden" type="button">Install app</button>
+        <button id="notifBtn" class="ghost hidden" type="button">Turn on notifications</button>
+        <button id="logoutBtn" class="ghost hidden" type="button">Log out</button>
+      </div>
     </header>
 
     <div id="statusBox" class="status hidden" role="status" aria-live="polite"></div>

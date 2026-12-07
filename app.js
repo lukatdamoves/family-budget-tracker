@@ -6,6 +6,11 @@
   const SUPABASE_URL = String(config.SUPABASE_URL || '').replace(/\/$/, '');
   const SUPABASE_ANON_KEY = String(config.SUPABASE_ANON_KEY || '');
   const TOKEN_KEY = 'fbt_session_token';
+  const VAPID_PUBLIC_KEY = String(config.VAPID_PUBLIC_KEY || '');
+  const PUSH_FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/send-push` : '';
+  const NOTIFY_POLL_MS = 30000;
+  const MARKERS_PREFIX = 'fbt_notify_markers_';
+  const FALLBACK_PROFILE_IDS = ['mom', 'mau', 'maku', 'james'];
   const CATEGORIES = ['Groceries/Food', 'Snacks/Drinks', 'Transport', 'School/Work', 'Load/Data', 'Household', 'Medicine', 'Other'];
   const QUICK_REPLIES = [
     'Please cut spending on this',
@@ -26,8 +31,12 @@
     filter: 'all',
     selectedLoginProfile: 'mom',
     openEntryId: null,
-    proofCache: {}
+    proofCache: {},
+    swRegistration: null
   };
+
+  let deferredInstallPrompt = null;
+  let pollTimer = null;
 
   function configReady() {
     return SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY.length > 20 &&
@@ -145,6 +154,8 @@
   }
 
   async function init() {
+    registerServiceWorker();
+    setupInstallPrompt();
     bindEvents();
     $('moneyDate').value = todayISO();
     $('spendDate').value = todayISO();
@@ -167,6 +178,7 @@
         try {
           await loadState();
           showScreen('app');
+          afterLogin();
           return;
         } catch (_) {
           localStorage.removeItem(TOKEN_KEY);
@@ -202,6 +214,8 @@
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
     $('clearExamplesBtn').addEventListener('click', handleClearExamples);
     $('changePinForm').addEventListener('submit', handleChangePin);
+    $('installBtn').addEventListener('click', handleInstallClick);
+    $('notifBtn').addEventListener('click', handleNotifClick);
     $('closeProofBtn').addEventListener('click', closeProof);
     $('proofOverlay').addEventListener('click', (e) => { if (e.target === $('proofOverlay')) closeProof(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProof(); });
@@ -266,6 +280,7 @@
       $('loginPin').value = '';
       await loadState();
       showScreen('app');
+      afterLogin();
       showStatus(`Welcome, ${state.me.display_name}.`);
     } catch (err) {
       showStatus(friendlyError(err), 'err');
@@ -273,22 +288,385 @@
   }
 
   function logout() {
+    stopPolling();
     state.token = '';
     state.me = null;
     localStorage.removeItem(TOKEN_KEY);
     closeProof();
+    updateNotifUI();
     showScreen('login');
   }
 
-  async function loadState() {
-    const data = await rpc('fbt_get_state', { p_token: state.token });
+  function applyState(data) {
     state.me = data.me;
     state.profiles = data.profiles || [];
     state.entries = data.entries || [];
     state.comments = data.comments || [];
     state.reads = data.reads || [];
-    state.proofCache = {};
     renderApp();
+  }
+
+  async function loadState() {
+    const data = await rpc('fbt_get_state', { p_token: state.token });
+    state.proofCache = {};
+    applyState(data);
+  }
+
+  /* ---------------- PWA install + notifications ---------------- */
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('sw.js')
+      .then((registration) => { state.swRegistration = registration; })
+      .catch(() => null);
+  }
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function updateInstallButton() {
+    const btn = $('installBtn');
+    if (!btn) return;
+    const show = !isStandalone() && (deferredInstallPrompt || isIOS());
+    btn.classList.toggle('hidden', !show);
+  }
+
+  function setupInstallPrompt() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButton();
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updateInstallButton();
+      showStatus('App installed. Open Budget Tracker from your home screen.');
+    });
+    updateInstallButton();
+  }
+
+  async function handleInstallClick() {
+    if (deferredInstallPrompt) {
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      updateInstallButton();
+      try {
+        await promptEvent.prompt();
+        await promptEvent.userChoice;
+      } catch (_) { /* user dismissed */ }
+      return;
+    }
+    if (isIOS()) {
+      showStatus('On iPhone/iPad: tap Share, then “Add to Home Screen” to install.');
+    }
+  }
+
+  function vapidConfigured() {
+    return VAPID_PUBLIC_KEY.length > 20 && !VAPID_PUBLIC_KEY.includes('__VAPID');
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; i += 1) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  function setNotifStatus(message) {
+    const el = $('notifStatus');
+    if (!el) return;
+    el.textContent = message || '';
+    el.classList.toggle('hidden', !message);
+  }
+
+  async function currentPushSubscription() {
+    try {
+      const reg = state.swRegistration ||
+        (navigator.serviceWorker ? await navigator.serviceWorker.ready : null);
+      if (!reg || !reg.pushManager) return null;
+      return await reg.pushManager.getSubscription();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function updateNotifUI() {
+    const btn = $('notifBtn');
+    if (!btn) return;
+    if (!state.me) {
+      btn.classList.add('hidden');
+      setNotifStatus('');
+      return;
+    }
+    if (!('Notification' in window)) {
+      btn.classList.add('hidden');
+      setNotifStatus('This browser does not support notifications.');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      btn.classList.add('hidden');
+      setNotifStatus('Notifications are blocked. Allow them in your browser site settings to get alerts.');
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      const sub = await currentPushSubscription();
+      if (sub) {
+        btn.classList.add('hidden');
+        setNotifStatus('Notifications are on for this device.');
+      } else {
+        btn.classList.remove('hidden');
+        setNotifStatus(vapidConfigured()
+          ? 'Tap “Turn on notifications” to get alerts on this device.'
+          : 'Alerts show while the app is open. Push setup is not finished yet.');
+      }
+      return;
+    }
+    btn.classList.remove('hidden');
+    setNotifStatus('Get notified when Mom replies or money is added.');
+  }
+
+  async function subscribeToPush() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      setNotifStatus('Push is not supported here. Alerts will show while the app is open.');
+      return false;
+    }
+    if (!vapidConfigured()) {
+      setNotifStatus('Notifications allowed. Push server key is not set yet — alerts will show while the app is open.');
+      return false;
+    }
+    const reg = state.swRegistration || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+    const json = sub.toJSON();
+    await rpc('fbt_save_push_sub', {
+      p_token: state.token,
+      p_endpoint: json.endpoint,
+      p_p256dh: (json.keys && json.keys.p256dh) || '',
+      p_auth: (json.keys && json.keys.auth) || ''
+    });
+    setNotifStatus('Notifications are on for this device.');
+    return true;
+  }
+
+  async function handleNotifClick() {
+    try {
+      if (!('Notification' in window)) {
+        setNotifStatus('This browser does not support notifications.');
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        await updateNotifUI();
+        return;
+      }
+      await subscribeToPush();
+      await updateNotifUI();
+    } catch (err) {
+      setNotifStatus(`Could not turn on notifications. ${friendlyError(err)}`);
+    }
+  }
+
+  function afterLogin() {
+    startPolling();
+    updateNotifUI();
+    // If permission was already granted, refresh the saved subscription
+    // (endpoints can rotate). Failures here never block the app.
+    if ('Notification' in window && Notification.permission === 'granted') {
+      subscribeToPush().catch(() => null);
+    }
+  }
+
+  function profileIdsExceptMe() {
+    const ids = state.profiles.length ? state.profiles.map((p) => p.id) : FALLBACK_PROFILE_IDS;
+    return ids.filter((id) => id !== state.me?.id);
+  }
+
+  function excerpt(text) {
+    const t = String(text || '').trim();
+    return t.length > 90 ? `${t.slice(0, 87)}…` : t;
+  }
+
+  // Fire-and-forget Web Push via the send-push Edge Function.
+  function sendPush({ recipients, title, body }) {
+    try {
+      if (!configReady() || !state.token || !PUSH_FUNCTION_URL) return;
+      const clean = [...new Set((recipients || []).filter((id) => id && id !== state.me?.id))];
+      if (!clean.length) return;
+      fetch(PUSH_FUNCTION_URL, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          token: state.token,
+          recipients: clean,
+          title,
+          body,
+          url: new URL('./', window.location.href).href
+        })
+      }).catch(() => null);
+    } catch (_) { /* push must never block the main action */ }
+  }
+
+  function ts(value) {
+    const n = Date.parse(value || '');
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function loadMarkers(profileId) {
+    try {
+      const raw = localStorage.getItem(MARKERS_PREFIX + profileId);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveMarkers(profileId, markers) {
+    try {
+      localStorage.setItem(MARKERS_PREFIX + profileId, JSON.stringify(markers));
+    } catch (_) { /* storage unavailable */ }
+  }
+
+  function computeMarkers(entries, comments) {
+    let moneyAt = 0;
+    let spendingAt = 0;
+    let commentAt = 0;
+    (entries || []).forEach((e) => {
+      const t = ts(e.created_at);
+      if (e.kind === 'sent') moneyAt = Math.max(moneyAt, t);
+      if (e.kind === 'spent') spendingAt = Math.max(spendingAt, t);
+    });
+    (comments || []).forEach((c) => {
+      commentAt = Math.max(commentAt, ts(c.created_at));
+    });
+    return { moneyAt, spendingAt, commentAt };
+  }
+
+  async function showLocalNotification(title, body, tag) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const options = {
+        body,
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        tag,
+        data: { url: new URL('./', window.location.href).href }
+      };
+      const reg = state.swRegistration ||
+        (navigator.serviceWorker ? await navigator.serviceWorker.ready.catch(() => null) : null);
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, options);
+        return;
+      }
+      const n = new Notification(title, options);
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch (_) { /* notifications are best-effort */ }
+  }
+
+  function notifyNewItems(markers, entries, comments) {
+    const me = state.me;
+    if (!me || !markers) return;
+    const entryById = new Map(entries.map((e) => [e.id, e]));
+
+    entries
+      .filter((e) => e.kind === 'sent' && !e.is_example && e.actor_id !== me.id && ts(e.created_at) > markers.moneyAt)
+      .forEach((e) => {
+        showLocalNotification(
+          'Money added to budget',
+          `${profileName(e.actor_id)} added ${fmtPeso(e.amount_centavos)} to the budget.`,
+          `money-${e.id}`
+        );
+      });
+
+    if (me.id === 'mom') {
+      entries
+        .filter((e) => e.kind === 'spent' && !e.is_example && e.actor_id !== me.id && !e.voided_at && ts(e.created_at) > markers.spendingAt)
+        .forEach((e) => {
+          showLocalNotification(
+            'New spending to review',
+            `${profileName(e.actor_id)} posted ${fmtPeso(e.amount_centavos)} · ${e.category || 'Other'}`,
+            `spend-${e.id}`
+          );
+        });
+    }
+
+    comments
+      .filter((c) => c.author_id !== me.id && ts(c.created_at) > markers.commentAt)
+      .forEach((c) => {
+        const entry = entryById.get(c.entry_id);
+        if (!entry || entry.is_example) return;
+        if (c.author_id === 'mom' && (entry.actor_id === me.id || me.id === 'james')) {
+          showLocalNotification('Mom replied', excerpt(c.body), `comment-${c.id}`);
+        } else if (c.author_id === 'james' && entry.actor_id === me.id) {
+          showLocalNotification('James replied', excerpt(c.body), `comment-${c.id}`);
+        } else if (me.id === 'mom') {
+          showLocalNotification('New reply', `${profileName(c.author_id)}: ${excerpt(c.body)}`, `comment-${c.id}`);
+        }
+      });
+  }
+
+  async function pollOnce() {
+    if (!state.token || !state.me) return;
+    let data;
+    try {
+      data = await rpc('fbt_get_state', { p_token: state.token });
+    } catch (err) {
+      if (String(err?.message || '').includes('invalid session')) {
+        stopPolling();
+        logout();
+      }
+      return;
+    }
+    const entries = data.entries || [];
+    const comments = data.comments || [];
+    const markers = loadMarkers(state.me.id);
+    saveMarkers(state.me.id, computeMarkers(entries, comments));
+    applyState(data);
+    if (markers) notifyNewItems(markers, entries, comments);
+    // Keep an open proof sheet fresh, unless a reply is being typed.
+    if (state.openEntryId) {
+      const entry = state.entries.find((e) => e.id === state.openEntryId);
+      const replyDraft = $('replyText')?.value?.trim();
+      if (entry && state.proofCache[entry.id] && !replyDraft) {
+        renderProof(entry, state.proofCache[entry.id]);
+      }
+    }
+  }
+
+  function startPolling() {
+    stopPolling();
+    if (!state.me) return;
+    // First run on this device/profile: remember what exists, notify nothing.
+    if (!loadMarkers(state.me.id)) {
+      saveMarkers(state.me.id, computeMarkers(state.entries, state.comments));
+    }
+    pollTimer = window.setInterval(pollOnce, NOTIFY_POLL_MS);
+  }
+
+  function stopPolling() {
+    if (pollTimer) {
+      window.clearInterval(pollTimer);
+      pollTimer = null;
+    }
   }
 
   function computeMonthData() {
@@ -491,6 +869,12 @@
     if (!body) { showStatus('Write a reply first.', 'err'); return; }
     try {
       await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body, p_mark_reviewed: Boolean(markReviewed) });
+      const entry = state.entries.find((e) => e.id === entryId);
+      if (state.me.id === 'mom') {
+        sendPush({ recipients: [entry?.actor_id, 'james'], title: 'Mom replied', body: excerpt(body) });
+      } else if (state.me.id === 'james') {
+        sendPush({ recipients: [entry?.actor_id], title: 'James replied', body: excerpt(body) });
+      }
       showStatus(markReviewed ? 'Reply sent and marked reviewed.' : 'Reply sent.');
       await refreshAndReopen(entryId);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
@@ -501,6 +885,14 @@
     const note = $('replyText').value.trim();
     try {
       await rpc('fbt_mark_reviewed', { p_token: state.token, p_entry_id: entryId, p_note: note });
+      if (note) {
+        const entry = state.entries.find((e) => e.id === entryId);
+        if (state.me.id === 'mom') {
+          sendPush({ recipients: [entry?.actor_id, 'james'], title: 'Mom replied', body: excerpt(note) });
+        } else if (state.me.id === 'james') {
+          sendPush({ recipients: [entry?.actor_id], title: 'James replied', body: excerpt(note) });
+        }
+      }
       showStatus('Marked reviewed.');
       await refreshAndReopen(entryId);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
@@ -519,11 +911,17 @@
   async function handleAddMoney(e) {
     e.preventDefault();
     try {
+      const amountCentavos = parsePesoToCentavos($('moneyAmount').value);
       await rpc('fbt_add_money', {
         p_token: state.token,
-        p_amount_centavos: parsePesoToCentavos($('moneyAmount').value),
+        p_amount_centavos: amountCentavos,
         p_entry_date: $('moneyDate').value,
         p_note: $('moneyNote').value.trim()
+      });
+      sendPush({
+        recipients: profileIdsExceptMe(),
+        title: 'Money added to budget',
+        body: `${profileName(state.me.id)} added ${fmtPeso(amountCentavos)} to the budget.`
       });
       $('addMoneyForm').reset();
       $('moneyDate').value = todayISO();
@@ -541,15 +939,22 @@
     submitBtn.textContent = 'Compressing proof…';
     try {
       const proofDataUrl = await compressProofFile(file);
+      const amountCentavos = parsePesoToCentavos($('spendAmount').value);
+      const category = $('spendCategory').value;
       await rpc('fbt_add_spending', {
         p_token: state.token,
-        p_amount_centavos: parsePesoToCentavos($('spendAmount').value),
+        p_amount_centavos: amountCentavos,
         p_entry_date: $('spendDate').value,
-        p_category: $('spendCategory').value,
+        p_category: category,
         p_proof_type: $('proofType').value,
         p_explanation: $('spendExplanation').value.trim(),
         p_proof_data_url: proofDataUrl,
         p_is_example: false
+      });
+      sendPush({
+        recipients: ['mom'],
+        title: 'New spending to review',
+        body: `${profileName(state.me.id)} posted ${fmtPeso(amountCentavos)} · ${category}`
       });
       $('addSpendingForm').reset();
       $('spendDate').value = todayISO();

@@ -28,6 +28,8 @@ button { cursor: pointer; }
 .hidden { display: none !important; }
 .shell { width: min(820px, 100%); margin: 0 auto; padding: 16px 12px 40px; }
 .topbar { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin: 6px 2px 14px; }
+.topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+#notifStatus { margin: 4px 0 0; }
 h1 { font-size: 1.45rem; margin: 0 0 4px; letter-spacing: -.02em; }
 h2 { font-size: 1.05rem; margin: 0 0 10px; }
 h3 { font-size: .92rem; margin: 0 0 8px; }

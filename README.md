@@ -33,6 +33,7 @@ Never commit a Supabase `service_role`/secret key or database password. None is 
 3. Open `supabase/schema.sql` from this folder.
 4. Paste the whole file into the SQL Editor and click **Run**.
 5. Confirm there are no errors. The script creates tables, indexes, RLS settings, profiles for Mom/Mau/Maku/James, and RPC functions.
+6. Then run `supabase/push-schema.sql` the same way. It adds the push-subscription table and RPCs used by notifications.
 
 ### 2. Confirm `config.js`
 
@@ -56,7 +57,14 @@ index.html
 styles.css
 app.js
 config.js
+manifest.webmanifest
+sw.js
+icon-192.png
+icon-512.png
+icon-maskable-512.png
+apple-touch-icon.png
 supabase/schema.sql
+supabase/push-schema.sql
 README.md
 ```
 
@@ -94,6 +102,42 @@ After setup:
 9. Log in as **Mom**. Void the test entry and confirm the amount returns to the budget.
 10. Tap **Clear example data** and confirm only example entries disappear.
 11. Change one PIN and confirm the old PIN no longer works.
+
+## Install as an app (PWA) + notifications
+
+The site is a PWA: it can be installed on the home screen and can notify the family about budget events.
+
+**Install**
+
+- **Android (Chrome):** open the link, log in, tap **Install app** (or browser menu ⋮ → **Add to Home screen / Install app**).
+- **iPhone/iPad (Safari):** open the link, tap **Share** → **Add to Home Screen**, then open the installed **Budget Tracker** app from the home screen.
+
+**Turn on notifications**
+
+1. Open the installed app (or the link) and log in.
+2. Tap **Turn on notifications** and allow notifications when the browser asks.
+3. Each person does this once per phone. Notifications are per device.
+
+**What triggers a notification**
+
+- **Money added to budget** — when Mom (or James) adds money, everyone else is notified with the amount.
+- **Mom replied** — when Mom replies to a spending entry, the person who posted it (and James) is notified.
+- **New spending to review** — when Mau/Maku/James posts spending, Mom is notified.
+
+Two delivery paths work together:
+
+- **Web Push** (installed app / browser push): alerts arrive even when the app is closed. Needs the one-time push setup below.
+- **In-app polling fallback:** while the app is open and logged in, it checks every 30 seconds and shows the same alerts. This works even before push setup is finished, as long as notification permission was allowed.
+
+**iOS note:** push notifications on iPhone/iPad need **iOS 16.4 or newer** and the app must be **installed to the Home Screen** first — Safari tabs cannot receive push. Android Chrome supports push in the browser and in the installed app.
+
+**One-time push setup (James)**
+
+1. Run `supabase/push-schema.sql` in the Supabase SQL Editor.
+2. Generate a VAPID key pair (for example `npx web-push generate-vapid-keys`).
+3. Put the **public** key in `config.js` as `VAPID_PUBLIC_KEY` and redeploy the site files.
+4. Deploy the Edge Function in `supabase/functions/send-push/` and set its secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (a `mailto:` address or the site URL). The private key goes only in Edge Function secrets — never in `config.js` or GitHub.
+5. On each phone: open the app, log in, tap **Turn on notifications**.
 
 ## Daily use
 
