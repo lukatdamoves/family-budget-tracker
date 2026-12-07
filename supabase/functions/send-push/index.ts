@@ -14,7 +14,7 @@
 
 import webpush from "npm:web-push@3.6.7";
 
-const KNOWN_PROFILES = ["mom", "mau", "maku", "james"];
+const KNOWN_PROFILES = ["mom", "dad", "mau", "maku", "james"];
 const ALLOWED_ORIGINS = [
   "https://lukatdamoves.github.io",
   "http://localhost:8000",

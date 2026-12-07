@@ -91,7 +91,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .gate { text-align: center; padding: 30px 20px; }
 .gate-logo { width: 96px; height: 96px; border-radius: 24px; }
 .gate .primary { margin-top: 14px; }
-.linklike { background: none; border: none; color: var(--blue); text-decoration: underline; font-size: .9rem; margin-top: 16px; cursor: pointer; }
+.overlay.help { align-items: stretch; justify-content: flex-end; padding: 0; }
+.sidebar { background: #fff; width: min(360px, 92vw); height: 100%; overflow: auto; padding: 18px; border-radius: 20px 0 0 20px; }
+.sidebar h4 { margin: 18px 0 6px; }
+.sidebar p, .sidebar li { color: var(--text); line-height: 1.5; }
+.sidebar ol { padding-left: 20px; margin: 6px 0; }
+.sidebar li { margin-bottom: 8px; }
 .hero-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .label { color: var(--muted); font-size: .82rem; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
 .amount { font-size: clamp(2rem, 10vw, 3.4rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; margin: 6px 0; }

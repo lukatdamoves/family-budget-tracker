@@ -25,6 +25,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="helpBtn" class="ghost" type="button">Help</button>
         <button id="installBtn" class="ghost hidden" type="button">Install app</button>
         <button id="notifBtn" class="ghost hidden" type="button">Turn on notifications</button>
         <button id="logoutBtn" class="ghost hidden" type="button">Log out</button>
@@ -43,9 +44,6 @@
       <button id="gateInstallBtn" class="primary hidden" type="button">Install app</button>
       <p id="gateIosSteps" class="hidden">On iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
       <p id="gateAndroidSteps" class="hidden">On Android: tap the browser menu, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
-      <div>
-        <button id="gateContinueBtn" class="linklike" type="button">Continue in browser</button>
-      </div>
     </section>
 
     <section id="setupScreen" class="card hidden">
@@ -72,6 +70,32 @@
       <h2>Log in</h2>
       <div id="loginProfiles" class="profile-grid" role="radiogroup" aria-label="Choose person"></div>
     </section>
+
+    <div id="helpOverlay" class="overlay help hidden">
+      <aside class="sidebar" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="sheet-head">
+          <h3 id="helpTitle">Help</h3>
+          <button id="closeHelpBtn" type="button">Close</button>
+        </div>
+        <h4>What is this?</h4>
+        <p>Family Budget Tracker keeps the family budget in one place. Mom and Dad send money, Mau and Maku post proof for every spend, and everyone sees the same balance.</p>
+        <h4>How it works</h4>
+        <ol>
+          <li>Mom or Dad taps <strong>Add money</strong> when budget money is sent. The balance goes up.</li>
+          <li>Mau or Maku posts spending with the amount, category, a short explanation, and proof — a receipt, item photo, payment screenshot, or fare ticket. The amount deducts right away and shows <strong>Not reviewed yet</strong>.</li>
+          <li>Mom or Dad opens the entry, checks the proof, and replies — tap a quick reply or type. <strong>Reply + mark reviewed</strong> also marks it checked. <strong>Void</strong> cancels a wrong entry and returns the amount.</li>
+          <li>Use the filters (All / Not reviewed / Reviewed / Voided) and month picker to see spending per month. <strong>Budget Tips</strong> are simple rule-based reminders from the totals.</li>
+        </ol>
+        <h4>Notifications</h4>
+        <p>After logging in, tap <strong>Turn on notifications</strong> once. You’ll get alerts when Mom or Dad replies, when money is added, and (for Mom and Dad) when new spending needs review.</p>
+        <h4>Install</h4>
+        <p>This app runs as an installed PWA. On Android, tap <strong>Install app</strong>. On iPhone, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Open it from the home-screen icon after installing.</p>
+        <h4>PINs</h4>
+        <p>Tap your name and enter your PIN. James can reset any PIN inside the app; everyone else can change their own PIN with the current one.</p>
+        <h4>Examples</h4>
+        <p>Example entries are practice data for testing. Mom, Dad, or James can tap <strong>Clear example data</strong> before real use.</p>
+      </aside>
+    </div>
 
     <div id="pinModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
       <form id="loginForm" class="modal-card form-grid">

@@ -10,7 +10,7 @@
   const PUSH_FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/send-push` : '';
   const NOTIFY_POLL_MS = 30000;
   const MARKERS_PREFIX = 'fbt_notify_markers_';
-  const FALLBACK_PROFILE_IDS = ['mom', 'mau', 'maku', 'james'];
+  const FALLBACK_PROFILE_IDS = ['mom', 'dad', 'mau', 'maku', 'james'];
   const CATEGORIES = ['Groceries/Food', 'Snacks/Drinks', 'Transport', 'School/Work', 'Load/Data', 'Household', 'Medicine', 'Other'];
   const QUICK_REPLIES = [
     'Please cut spending on this',
@@ -143,7 +143,9 @@
   function profileName(id) {
     return state.profiles.find((p) => p.id === id)?.display_name || id || '—';
   }
-  function isMomOrJames() { return state.me && (state.me.role === 'mom' || state.me.role === 'admin'); }
+  function isMomOrJames() { return state.me && ['mom', 'parent', 'admin'].includes(state.me.role); }
+  function profileRole(id) { return state.profiles.find((p) => p.id === id)?.role || ''; }
+  function isParentId(id) { return ['mom', 'parent'].includes(profileRole(id)); }
   function canSpend() { return state.me && ['mau', 'maku', 'james'].includes(state.me.id); }
 
   function showScreen(name) {
@@ -170,7 +172,7 @@
     $('spendDate').value = todayISO();
     $('monthInput').value = state.selectedMonth;
     renderLoginProfiles();
-    if (!isStandalone() && !sessionStorage.getItem('fbt_browser_ok')) {
+    if (!isStandalone()) {
       showScreen('gate');
       updateGateUI();
       return;
@@ -232,14 +234,13 @@
     $('changePinForm').addEventListener('submit', handleChangePin);
     $('installBtn').addEventListener('click', handleInstallClick);
     $('gateInstallBtn').addEventListener('click', handleInstallClick);
-    $('gateContinueBtn').addEventListener('click', () => {
-      sessionStorage.setItem('fbt_browser_ok', '1');
-      location.reload();
-    });
+    $('helpBtn').addEventListener('click', () => $('helpOverlay').classList.remove('hidden'));
+    $('closeHelpBtn').addEventListener('click', () => $('helpOverlay').classList.add('hidden'));
+    $('helpOverlay').addEventListener('click', (e) => { if (e.target === $('helpOverlay')) $('helpOverlay').classList.add('hidden'); });
     $('notifBtn').addEventListener('click', handleNotifClick);
     $('closeProofBtn').addEventListener('click', closeProof);
     $('proofOverlay').addEventListener('click', (e) => { if (e.target === $('proofOverlay')) closeProof(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); $('helpOverlay').classList.add('hidden'); } });
   }
 
   function setMonth(monthStr) {
@@ -250,13 +251,15 @@
 
   function renderLoginProfiles() {
     const wrap = $('loginProfiles');
-    const profiles = state.profiles.length ? state.profiles : [
+    const order = { mom: 0, dad: 1, mau: 2, maku: 3, james: 4 };
+    const profiles = (state.profiles.length ? [...state.profiles] : [
       { id: 'mom', display_name: 'Mom', role: 'mom' },
+      { id: 'dad', display_name: 'Dad', role: 'parent' },
       { id: 'mau', display_name: 'Mau', role: 'sibling' },
       { id: 'maku', display_name: 'Maku', role: 'sibling' },
       { id: 'james', display_name: 'James', role: 'admin' }
-    ];
-    const initials = { mom: 'Mo', mau: 'Mu', maku: 'Mk', james: 'Ja' };
+    ]).sort((a, b) => (order[a.id] ?? 99) - (order[b.id] ?? 99));
+    const initials = { mom: 'Mo', dad: 'Da', mau: 'Mu', maku: 'Mk', james: 'Ja' };
     wrap.innerHTML = profiles.map((p) => `
       <button type="button" class="profile-btn ${state.selectedLoginProfile === p.id ? 'active' : ''}" data-profile="${escapeHtml(p.id)}" role="radio" aria-checked="${state.selectedLoginProfile === p.id}">
         <span class="avatar">${escapeHtml(initials[p.id] || p.display_name.slice(0, 2))}</span>
@@ -639,7 +642,7 @@
         );
       });
 
-    if (me.id === 'mom') {
+    if (isParentId(me.id)) {
       entries
         .filter((e) => e.kind === 'spent' && !e.is_example && e.actor_id !== me.id && !e.voided_at && ts(e.created_at) > markers.spendingAt)
         .forEach((e) => {
@@ -656,11 +659,11 @@
       .forEach((c) => {
         const entry = entryById.get(c.entry_id);
         if (!entry || entry.is_example) return;
-        if (c.author_id === 'mom' && (entry.actor_id === me.id || me.id === 'james')) {
-          showLocalNotification('Mom replied', excerpt(c.body), `comment-${c.id}`);
+        if (isParentId(c.author_id) && (entry.actor_id === me.id || me.id === 'james')) {
+          showLocalNotification(`${profileName(c.author_id)} replied`, excerpt(c.body), `comment-${c.id}`);
         } else if (c.author_id === 'james' && entry.actor_id === me.id) {
           showLocalNotification('James replied', excerpt(c.body), `comment-${c.id}`);
-        } else if (me.id === 'mom') {
+        } else if (isParentId(me.id)) {
           showLocalNotification('New reply', `${profileName(c.author_id)}: ${excerpt(c.body)}`, `comment-${c.id}`);
         }
       });
@@ -912,8 +915,8 @@
     try {
       await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body, p_mark_reviewed: Boolean(markReviewed) });
       const entry = state.entries.find((e) => e.id === entryId);
-      if (state.me.id === 'mom') {
-        sendPush({ recipients: [entry?.actor_id, 'james'], title: 'Mom replied', body: excerpt(body) });
+      if (isParentId(state.me.id)) {
+        sendPush({ recipients: [entry?.actor_id, 'james'], title: `${profileName(state.me.id)} replied`, body: excerpt(body) });
       } else if (state.me.id === 'james') {
         sendPush({ recipients: [entry?.actor_id], title: 'James replied', body: excerpt(body) });
       }
@@ -929,8 +932,8 @@
       await rpc('fbt_mark_reviewed', { p_token: state.token, p_entry_id: entryId, p_note: note });
       if (note) {
         const entry = state.entries.find((e) => e.id === entryId);
-        if (state.me.id === 'mom') {
-          sendPush({ recipients: [entry?.actor_id, 'james'], title: 'Mom replied', body: excerpt(note) });
+        if (isParentId(state.me.id)) {
+          sendPush({ recipients: [entry?.actor_id, 'james'], title: `${profileName(state.me.id)} replied`, body: excerpt(note) });
         } else if (state.me.id === 'james') {
           sendPush({ recipients: [entry?.actor_id], title: 'James replied', body: excerpt(note) });
         }
@@ -994,7 +997,7 @@
         p_is_example: false
       });
       sendPush({
-        recipients: ['mom'],
+        recipients: ['mom', 'dad'],
         title: 'New spending to review',
         body: `${profileName(state.me.id)} posted ${fmtPeso(amountCentavos)} · ${category}`
       });
@@ -1003,7 +1006,7 @@
       $('spendCategory').value = 'Other';
       $('proofType').value = 'Other proof';
       await loadState();
-      showStatus('Spending posted. Mom can review the proof.');
+      showStatus('Spending posted. Mom or Dad can review the proof.');
     } catch (err) {
       showStatus(friendlyError(err), 'err');
     } finally {
