@@ -3,15 +3,15 @@
    Bump CACHE_VERSION whenever the app shell files change. */
 'use strict';
 
-const CACHE_VERSION = 'v35';
+const CACHE_VERSION = 'v36';
 const CACHE_NAME = `family-budget-tracker-${CACHE_VERSION}`;
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=35',
-  './app.js?v=35',
-  './config.js?v=35',
+  './styles.css?v=36',
+  './app.js?v=36',
+  './config.js?v=36',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -20,9 +20,11 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
+  // Precache each asset independently: one slow/missing file must never
+  // block the whole update (addAll is atomic and fails the install).
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.allSettled(APP_SHELL.map((url) => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
