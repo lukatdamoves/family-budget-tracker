@@ -143,22 +143,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   padding: 8px 11px;
   background: #fff;
 }
-/* Reviewed entries carry a big REVIEWED stamp behind the content. */
-.entry.reviewed { position: relative; overflow: hidden; }
-.entry.reviewed::after {
-  content: 'REVIEWED';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) rotate(-7deg);
-  font-size: 1.55rem;
-  font-weight: 900;
-  letter-spacing: 2px;
-  color: rgba(16, 150, 80, .18);
-  pointer-events: none;
-  z-index: 0;
-}
-.entry.reviewed .entry-main, .entry.reviewed .badges { position: relative; z-index: 1; }
 .entry {
   text-align: left;
   width: 100%;
