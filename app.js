@@ -992,7 +992,7 @@
     renderSummaries(data);
     renderTips(data);
     renderEntries(data);
-    $('summaryTitle').textContent = `${formatMonth(data.month)} summary`;
+    $('summaryTitle').textContent = `${monthLabel(data.month)} summary`;
   }
 
   function renderSummaries(data) {
