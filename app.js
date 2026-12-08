@@ -233,8 +233,6 @@
     $('addMoneyForm').addEventListener('submit', handleAddMoney);
     $('addSpendingForm').addEventListener('submit', handleAddSpending);
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
-    $('clearExamplesBtn').addEventListener('click', handleClearExamples);
-    $('bannerClearBtn').addEventListener('click', handleClearExamples);
     $('changePinForm').addEventListener('submit', handleChangePin);
     $('installBtn').addEventListener('click', handleInstallClick);
     $('gateInstallBtn').addEventListener('click', handleInstallClick);
@@ -990,8 +988,6 @@
     $('sentTotal').textContent = '+' + fmtPeso(data.sentCum);
     $('spentTotal').textContent = '-' + fmtPeso(data.spentCum);
     $('unreviewedCount').textContent = String(data.unreviewed);
-    $('exampleBanner').classList.toggle('hidden', !data.hasExamples);
-    $('bannerClearBtn').classList.toggle('hidden', !isMomOrJames());
     $('monthInput').value = state.selectedMonth;
     $('plusBtn').classList.toggle('open', Boolean(state.openPanel) || !$('plusMenu').classList.contains('hidden'));
     $('plusBtn').setAttribute('aria-label', isMomOrJames() && canSpend() ? 'Add' : isMomOrJames() ? 'Add money' : 'Post spending');
@@ -1440,15 +1436,6 @@
       const result = await rpc('fbt_load_examples', { p_token: state.token, p_examples: buildExamples() });
       await loadState();
       showStatus(`Loaded ${result.count || 8} example entries. Mom and Dad can practice review, replies, and void.`);
-    } catch (err) { showStatus(friendlyError(err), 'err'); }
-  }
-
-  async function handleClearExamples() {
-    try {
-      const result = await rpc('fbt_clear_examples', { p_token: state.token });
-      closeProof();
-      await loadState();
-      showStatus(`Cleared ${result.count || 0} example entries.`);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
 

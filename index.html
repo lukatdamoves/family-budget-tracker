@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
   <main class="shell">
@@ -90,7 +90,7 @@
         <h4>PINs</h4>
         <p>Tap your name and enter your PIN. James can reset any PIN inside the app; everyone else can change their own PIN with the current one.</p>
         <h4>Examples</h4>
-        <p>Example entries are practice data for testing. Mom, Dad, or James can tap <strong>Clear example data</strong> before real use.</p>
+        <p>Example entries are practice data for testing, marked with an <strong>Example</strong> badge. James will clear them before real use.</p>
       </aside>
     </div>
 
@@ -144,10 +144,6 @@
           <div class="summary-item"><span>Money spent</span><strong id="spentTotal">₱0.00</strong></div>
           <div class="summary-item"><span>Waiting review</span><strong id="unreviewedCount">0</strong></div>
         </div>
-        <div id="exampleBanner" class="example-banner hidden">
-          <span>Example data is loaded for testing. Clear examples before real use.</span>
-          <button id="bannerClearBtn" class="small-btn hidden" type="button">Clear examples</button>
-        </div>
       </div>
 
       <div id="moneyModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="moneyModalTitle">
@@ -170,7 +166,6 @@
         </form>
         <div class="button-row">
           <button id="loadExamplesBtn" type="button">Load example data</button>
-          <button id="clearExamplesBtn" type="button" class="danger-outline">Clear example data</button>
         </div>
         </div>
       </div>
@@ -297,7 +292,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=16"></script>
-  <script src="app.js?v=16" defer></script>
+  <script src="config.js?v=17"></script>
+  <script src="app.js?v=17" defer></script>
 </body>
 </html>
