@@ -101,7 +101,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .entry.voided .entry-amount { text-decoration: line-through; opacity: .6; }
 .hero-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .label { color: var(--muted); font-size: .82rem; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
-.amount { font-size: clamp(1.9rem, 9vw, 2.6rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; margin: 4px 0; }
+.amount { font-size: clamp(1.8rem, 8.5vw, 2.4rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; margin: 0; }
+.hero-label { margin: 2px 0 4px; }
 .me-box { text-align: right; }
 .me-name { font-size: 1.15rem; font-weight: 800; margin-top: 4px; }
 .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
@@ -255,7 +256,7 @@ summary { cursor: pointer; font-weight: 800; }
 .amount-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .amount-main { min-width: 0; }
 .plus-wrap { position: relative; flex: none; }
-.plus-btn { width: 50px; height: 50px; min-height: 50px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 1.75rem; font-weight: 400; line-height: 1; border: none; box-shadow: 0 6px 16px rgba(23, 105, 214, .35); transition: transform .2s ease, background .15s ease; }
+.plus-btn { width: 50px; height: 50px; min-height: 50px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 1.6rem; font-weight: 400; line-height: 1; border: none; box-shadow: 0 6px 16px rgba(23, 105, 214, .35); transition: transform .2s ease, background .15s ease; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .plus-btn.open { transform: rotate(45deg); background: var(--blue-dark); }
 .plus-menu { position: absolute; right: 0; top: calc(100% + 10px); background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: grid; gap: 4px; min-width: 186px; z-index: 20; animation: popIn .18s ease both; }
 .plus-menu button { border: none; text-align: left; padding: 10px 12px; border-radius: 10px; font-weight: 750; background: #fff; min-height: 44px; }
