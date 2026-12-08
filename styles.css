@@ -314,6 +314,14 @@ button.entry:active { transform: scale(.99); }
 input, select, textarea { font-size: 16px; }
 .topbar { position: sticky; top: 0; z-index: 6; background: rgba(247, 248, 250, .92); backdrop-filter: blur(8px); padding: 6px 2px; margin-top: 0; }
 .topbar-actions button { min-height: 36px; padding: 6px 12px; font-size: .92rem; border-radius: 10px; }
+.brand { min-width: 0; }
+.brand h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .brand h1 { font-size: 1rem; }
+  .brand .logo { width: 30px; height: 30px; }
+  .topbar-actions { flex-wrap: nowrap; gap: 6px; }
+  .topbar-actions button { padding: 6px 9px; font-size: .88rem; }
+}
 .logo { width: 36px !important; height: 36px !important; object-fit: cover; }
 .gate-logo { width: 80px !important; height: 80px !important; object-fit: cover; }
 @media (max-width: 680px) {
