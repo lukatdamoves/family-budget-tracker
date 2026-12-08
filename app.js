@@ -158,7 +158,6 @@
     $('setupScreen').classList.toggle('hidden', name !== 'setup');
     $('loginScreen').classList.toggle('hidden', name !== 'login');
     $('appScreen').classList.toggle('hidden', name !== 'app');
-    $('logoutBtn').classList.toggle('hidden', name !== 'app');
   }
 
   function updateGateUI() {
@@ -219,7 +218,6 @@
     $('loginForm').addEventListener('submit', handleLogin);
     $('pinCancelBtn').addEventListener('click', closePinModal);
     $('pinModal').addEventListener('click', (e) => { if (e.target === $('pinModal')) closePinModal(); });
-    $('logoutBtn').addEventListener('click', logout);
     $('prevMonthBtn').addEventListener('click', () => setMonth(addMonths(state.selectedMonth, -1)));
     $('nextMonthBtn').addEventListener('click', () => setMonth(addMonths(state.selectedMonth, 1)));
     $('monthInput').addEventListener('change', (e) => setMonth(e.target.value || currentMonth()));
@@ -352,7 +350,9 @@
     }
   }
 
-  function logout() {
+  // No logout button: one person per phone stays logged in. This only
+  // runs internally if the saved session becomes invalid.
+  function clearSession() {
     stopPolling();
     state.token = '';
     state.me = null;
@@ -716,7 +716,7 @@
     } catch (err) {
       if (String(err?.message || '').includes('invalid session')) {
         stopPolling();
-        logout();
+        clearSession();
       }
       return;
     }
