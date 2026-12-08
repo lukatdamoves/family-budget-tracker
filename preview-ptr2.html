@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="styles.css?v=62"></head><body><div id="ptrIndicator" class="ptr hidden">↓ Pull to refresh</div><main class="shell"><section class="card"><p>Remaining Budget</p><h2>₱1,079.72</h2></section><section class="card entries-card"><div class="section-head"><h2>Spending</h2><span class="live-badge">● Live</span></div><div id="entriesList" class="entries" style="height:200px"><button type="button" class="entry"><div class="entry-main"><div><div class="entry-title">You · Snacks/Drinks</div><div class="entry-meta">Dec 8, 2026</div></div><div class="entry-side"><div class="entry-amount spent">-₱60.00</div></div></div></button></div></section><div id="testSheet" class="sheet hidden">sheet</div><pre id="out">running…</pre></main><script>
+const $ = (id) => document.getElementById(id);
+let reloads = 0;
+function setupPullToRefresh() {
+  const list = $('entriesList');
+  const ind = $('ptrIndicator');
+  let startY = null; let dy = 0; let refreshing = false;
+  function overlayOpen() { return document.body.classList.contains('tour-lock') || Boolean(document.querySelector('.sheet:not(.hidden), .modal-backdrop:not(.hidden), .tour-overlay:not(.hidden)')); }
+  document.addEventListener('touchstart', (e) => { if (refreshing || overlayOpen()) { startY = null; return; } if (e.target.closest('input, textarea, select')) { startY = null; return; } if (e.target.closest('#entriesList') && list.scrollTop > 0) { startY = null; return; } startY = e.touches[0].clientY; dy = 0; }, { passive: true });
+  document.addEventListener('touchmove', (e) => { if (startY === null || refreshing) return; dy = e.touches[0].clientY - startY; if (dy > 8) { e.preventDefault(); ind.classList.remove('hidden'); ind.textContent = dy > 70 ? 'Release to refresh' : '↓ Pull to refresh'; } }, { passive: false });
+  document.addEventListener('touchend', async () => { if (startY === null) return; const shouldRefresh = dy > 70 && !refreshing; startY = null; dy = 0; if (!shouldRefresh) { ind.classList.add('hidden'); return; } refreshing = true; ind.textContent = 'Refreshing…'; reloads++; });
+}
+setupPullToRefresh();
+function touch(target, type, y) {
+  const t = new Touch({ identifier: 1, target, clientY: y });
+  target.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true }));
+}
+(async () => {
+  const lines = [];
+  const hero = document.querySelector('.card h2');
+  // 1) long pull starting on the hero card (outside the list) -> reload
+  touch(hero, 'touchstart', 100); touch(hero, 'touchmove', 220);
+  lines.push('hero long pull indicator: ' + $('ptrIndicator').textContent);
+  touch(hero, 'touchend', 220);
+  await new Promise(r => setTimeout(r, 100));
+  lines.push('reloads after hero pull: ' + reloads + ' (expect 1)');
+  // 2) pull while a sheet is open -> ignored
+  $('testSheet').classList.remove('hidden');
+  touch(hero, 'touchstart', 100); touch(hero, 'touchmove', 220); touch(hero, 'touchend', 220);
+  await new Promise(r => setTimeout(r, 100));
+  lines.push('reloads with sheet open: ' + reloads + ' (expect still 1)');
+  $('testSheet').classList.add('hidden');
+  document.getElementById('out').textContent = lines.join('\n');
+})();
+</script></body></html>

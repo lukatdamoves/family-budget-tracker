@@ -1510,12 +1510,18 @@
     let startY = null;
     let dy = 0;
     let refreshing = false;
-    list.addEventListener('touchstart', (e) => {
-      if (refreshing || list.scrollTop > 0) { startY = null; return; }
+    function overlayOpen() {
+      return document.body.classList.contains('tour-lock')
+        || Boolean(document.querySelector('.sheet:not(.hidden), .modal-backdrop:not(.hidden), .tour-overlay:not(.hidden)'));
+    }
+    document.addEventListener('touchstart', (e) => {
+      if (refreshing || overlayOpen()) { startY = null; return; }
+      if (e.target.closest('input, textarea, select')) { startY = null; return; }
+      if (e.target.closest('#entriesList') && list.scrollTop > 0) { startY = null; return; }
       startY = e.touches[0].clientY;
       dy = 0;
     }, { passive: true });
-    list.addEventListener('touchmove', (e) => {
+    document.addEventListener('touchmove', (e) => {
       if (startY === null || refreshing) return;
       dy = e.touches[0].clientY - startY;
       if (dy > 8) {
@@ -1524,7 +1530,7 @@
         ind.textContent = dy > 70 ? 'Release to refresh' : '↓ Pull to refresh';
       }
     }, { passive: false });
-    list.addEventListener('touchend', async () => {
+    document.addEventListener('touchend', async () => {
       if (startY === null) return;
       const shouldRefresh = dy > 70 && !refreshing;
       startY = null;
@@ -1533,13 +1539,12 @@
       refreshing = true;
       ind.textContent = 'Refreshing…';
       try {
-        await loadState();
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) await reg.update();
         }
-      } catch (_) { /* live updates will catch up on their own */ }
-      setTimeout(() => { ind.classList.add('hidden'); refreshing = false; }, 350);
+      } catch (_) { /* reload anyway */ }
+      window.location.reload();
     });
   }
 
