@@ -151,13 +151,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .entry.sent { background: #f4fbf7; }
 .entry.voided { opacity: .72; }
 .entry-main { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-.entry-side { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; text-align: center; width: 132px; }
+.entry-side { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; text-align: center; width: 124px; }
 .entry-reviewed { font-size: .68rem; font-weight: 700; color: #12805c; white-space: nowrap; }
 .entry-main > div { min-width: 0; }
 .entry-title { font-weight: 800; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .entry-amount { font-weight: 850; white-space: nowrap; font-size: .95rem; }
 .entry-amount.spent { color: var(--red); }
 .entry-amount.sent { color: var(--green); }
+.entry.sent .entry-meta { white-space: normal; overflow: visible; text-overflow: clip; }
 .entry-meta { color: var(--muted); font-size: .8rem; margin-top: 1px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
 .badge { border-radius: 999px; padding: 2px 7px; font-size: .7rem; font-weight: 800; border: 1px solid var(--line); background: #f8fafc; }
