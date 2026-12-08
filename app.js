@@ -1117,36 +1117,32 @@
     $('proofTitle').textContent = `${profileName(entry.actor_id)} · ${fmtPeso(entry.amount_centavos)}`;
     $('proofBody').innerHTML = `
       ${proofImg}
-      <div class="badges">${entryBadges(entry)}</div>
+      <div class="badges proof-badges">${entryBadges(entry)}</div>
       <div class="detail-grid">
         <div class="detail"><span>Amount</span>${fmtPeso(entry.amount_centavos)}</div>
         <div class="detail"><span>Date</span>${escapeHtml(formatDate(entry.entry_date))}</div>
         <div class="detail"><span>Category</span>${escapeHtml(entry.category || 'Other')}</div>
-        <div class="detail"><span>Proof type</span>${escapeHtml(entry.proof_type || proof.proof_type || 'Proof')}</div>
-        <div class="detail"><span>Explanation</span>${escapeHtml(entry.explanation || proof.explanation || '')}</div>
-        <div class="detail"><span>Review</span>${entry.voided_at ? `Voided by ${escapeHtml(actorLabel(entry.voided_by))} · ${escapeHtml(formatDateTime(entry.voided_at))}` : entry.reviewed_at ? `Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))} · ${escapeHtml(formatDateTime(entry.reviewed_at))}` : 'Not reviewed yet'}</div>
+        <div class="detail"><span>Proof</span>${escapeHtml(entry.proof_type || proof.proof_type || 'Proof')}</div>
       </div>
-      ${entry.review_note ? `<p><strong>Review note:</strong> ${escapeHtml(entry.review_note)}</p>` : ''}
-      ${entry.void_note ? `<p><strong>Void note:</strong> ${escapeHtml(entry.void_note)}</p>` : ''}
-      <h3>Replies</h3>
+      <p class="proof-line"><strong>Explanation:</strong> ${escapeHtml(entry.explanation || proof.explanation || '')}</p>
+      <p class="proof-line muted">${entry.voided_at ? `Voided by ${escapeHtml(actorLabel(entry.voided_by))} · ${escapeHtml(formatDateTime(entry.voided_at))}` : entry.reviewed_at ? `Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))} · ${escapeHtml(formatDateTime(entry.reviewed_at))}` : 'Not reviewed yet'}${entry.review_note ? ` · Note: ${escapeHtml(entry.review_note)}` : ''}${entry.void_note ? ` · Void note: ${escapeHtml(entry.void_note)}` : ''}</p>
+      <div class="replies-head">Replies${comments.length ? ` (${comments.length})` : ''}</div>
       <div class="comments">
-        ${comments.length ? comments.map((c) => `<div class="comment"><div class="comment-head"><strong>${escapeHtml(profileName(c.author_id))}</strong><span>${escapeHtml(formatDateTime(c.created_at))}</span></div><div>${escapeHtml(c.body)}</div></div>`).join('') : '<div class="empty">No replies yet.</div>'}
+        ${comments.length ? comments.map((c) => `<div class="comment"><div class="comment-head"><strong>${escapeHtml(profileName(c.author_id))}</strong><span>${escapeHtml(formatDateTime(c.created_at))}</span></div><div>${escapeHtml(c.body)}</div></div>`).join('') : '<div class="empty compact">No replies yet.</div>'}
       </div>
       ${canReview ? `<div class="chips">${QUICK_REPLIES.map((q) => `<button type="button" class="chip" data-chip="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}</div>` : ''}
-      <label>Reply
-        <textarea id="replyText" rows="2" maxlength="300" placeholder="Write a reply..."></textarea>
-      </label>
+      <textarea id="replyText" rows="1" maxlength="300" placeholder="Write a reply..." aria-label="Reply"></textarea>
       <div class="review-actions">
         <button type="button" id="sendReplyBtn" class="primary">Reply</button>
-        ${canReview ? '<button type="button" id="replyReviewBtn">Reply + mark reviewed</button><button type="button" id="markReviewedBtn">Mark reviewed</button>' : ''}
+        ${canReview ? '<button type="button" id="replyReviewBtn">Reply + reviewed</button><button type="button" id="markReviewedBtn">Mark reviewed</button>' : ''}
       </div>
-      ${canReview ? `<label style="margin-top:12px">Void note
-        <input id="voidNote" type="text" maxlength="160" placeholder="Reason if voiding" />
-      </label>
-      <div class="review-actions">
-        ${entry.voided_at ? '<button type="button" id="unvoidBtn">Unvoid entry</button>' : '<button type="button" id="voidBtn" class="danger-outline">Void entry</button>'}
+      ${canReview ? `<div class="void-row">
+        <input id="voidNote" type="text" maxlength="160" placeholder="Void reason (optional)" aria-label="Void note" />
+        ${entry.voided_at ? '<button type="button" id="unvoidBtn">Unvoid</button>' : '<button type="button" id="voidBtn" class="danger-outline">Void</button>'}
       </div>` : ''}
     `;
+    const img = $('proofBody').querySelector('.proof-img');
+    if (img) img.addEventListener('click', () => img.classList.toggle('zoomed'));
     $('proofBody').querySelectorAll('[data-chip]').forEach((chip) => {
       chip.addEventListener('click', () => {
         $('replyText').value = chip.dataset.chip;
