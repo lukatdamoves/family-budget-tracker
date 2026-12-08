@@ -613,14 +613,13 @@
       { sel: '.month-controls', title: 'Welcome! Month & summary', text: 'Change the month with the arrows. Tap the chart icon to see the month summary — spending by person and by category.' },
       { sel: '.amount-row', title: 'Remaining budget', text: 'This is the family money left. Under it: money sent, money spent, and how many entries are waiting for review.' },
       { sel: '#plusBtn', title: 'The + button', text: both ? 'Tap + to add money or post spending.' : parent ? 'Tap + whenever you send budget money. The balance goes up right away.' : 'Tap + to post spending. Add the amount, category, a short explanation, and a proof photo.' },
-      { sel: '.entries-card', title: 'Spending list', text: 'Every entry is here. Scroll inside the list, and tap an entry to open it. Let me show you:' }
+      { sel: '.entries-card', title: 'Spending list', text: `Every entry is here. Scroll inside the list, and tap an entry to open it. ${parent ? 'Entries you already reviewed look faded.' : 'Entries Mom or Dad already reviewed look faded.'} Let me show you:` }
     ];
     const hasSpent = computeMonthData().monthEntries.some((e) => e.kind === 'spent' && !e.voided_at);
     if (hasSpent) {
       steps.push(
         { sel: ['.proof-img', '.detail-grid'], proof: true, title: 'Proof photo', text: 'This is the proof photo for the spend — a receipt, item photo, payment screenshot, or fare ticket. Tap it to zoom in, tap again to shrink it back.' },
-        { sel: '.proof-badges', proof: true, title: 'Status badges', text: parent ? 'These badges show the status. Opening this entry already marked it Reviewed — the badge now says Reviewed by you. “Example” means practice data.' : 'These badges show the status: Not reviewed yet, or Reviewed by Mom/Dad once they open it. A “New reply” badge means they answered you.' },
-        { sel: '.detail-grid', proof: true, title: 'Explanation & details', text: 'Above these boxes is the explanation of what the money was for. The boxes show the amount, date, category, and proof type. Under them is the review status and who reviewed it.' },
+        { sel: '.detail-grid', proof: true, title: 'Explanation & details', text: `Above these boxes is the explanation of what the money was for. The boxes show the amount, date, category, and proof type. Under them is the review status${parent ? ' — opening this entry already marked it Reviewed by you' : ' and who reviewed it'}.` },
         { sel: '.comments', proof: true, title: 'Replies', text: parent ? 'Replies between you and the spender appear here, newest at the bottom.' : 'Replies from Mom or Dad appear here. You can answer them below.' },
         { sel: ['.chips', '.reply-box'], proof: true, title: 'Reply & Send', text: parent ? 'Tap a quick reply to fill the box, or type your own. Tap Send or press Enter to send it. The spender gets a notification.' : 'Type your reply here, then tap Send or press Enter. Mom and Dad get a notification.' },
         { sel: '#closeProofBtn', proof: true, title: 'Close', text: 'Tap Close — or press your phone’s Back button — to return to the spending list.' }
@@ -1166,17 +1165,13 @@
     return commentsFor(entry.id).some((c) => c.author_id !== state.me.id && (!read || new Date(c.created_at) > new Date(read)));
   }
 
-  function entryBadges(entry) {
-    const badges = [];
-    if (entry.is_example) badges.push('<span class="badge example">Example</span>');
-    if (entry.kind === 'spent') {
-      if (entry.reviewed_at) badges.push(`<span class="badge reviewed">Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))}</span>`);
-      else badges.push('<span class="badge pending">Not reviewed yet</span>');
-      const count = commentsFor(entry.id).length;
-      if (count) badges.push(`<span class="badge">${count} repl${count === 1 ? 'y' : 'ies'}</span>`);
-      if (hasNewReply(entry)) badges.push('<span class="badge new">New reply</span>');
+  function entryFlags(entry) {
+    // Reviewed entries are shown faded instead of badged. Only the
+    // actionable "New reply" flag remains.
+    if (entry.kind === 'spent' && hasNewReply(entry)) {
+      return '<div class="badges"><span class="badge new">New reply</span></div>';
     }
-    return badges.join('');
+    return '';
   }
 
   function renderEntries(data) {
@@ -1191,14 +1186,14 @@
         return `<article class="entry sent">
           <div class="entry-main"><div><div class="entry-title">${state.me && e.actor_id === state.me.id ? 'You sent money' : `Money sent by ${escapeHtml(profileName(e.actor_id))}`}</div>
           <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))}${e.explanation ? ' · ' + escapeHtml(e.explanation) : ''}</div></div>
-          <div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div>
-          <div class="badges">${entryBadges(e)}</div></article>`;
+          <div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div></article>`;
       }
-      return `<button type="button" class="entry" data-entry="${e.id}">
+      const replyCount = commentsFor(e.id).length;
+      return `<button type="button" class="entry${e.reviewed_at ? ' reviewed' : ''}" data-entry="${e.id}">
         <div class="entry-main"><div><div class="entry-title">${escapeHtml(profileName(e.actor_id))} · ${escapeHtml(e.category || 'Other')}</div>
-        <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))} · ${escapeHtml(e.proof_type || 'Proof')}<br>${escapeHtml(e.explanation || '')}</div></div>
+        <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))} · ${escapeHtml(e.proof_type || 'Proof')}${replyCount ? ` · ${replyCount} repl${replyCount === 1 ? 'y' : 'ies'}` : ''}<br>${escapeHtml(e.explanation || '')}</div></div>
         <div class="entry-amount spent">-${fmtPeso(e.amount_centavos)}</div></div>
-        <div class="badges">${entryBadges(e)}</div></button>`;
+        ${entryFlags(e)}</button>`;
     }).join('');
     list.querySelectorAll('button[data-entry]').forEach((btn) => {
       btn.addEventListener('click', () => openProof(btn.dataset.entry));
@@ -1237,7 +1232,6 @@
     $('proofTitle').textContent = `${profileName(entry.actor_id)} · ${fmtPeso(entry.amount_centavos)}`;
     $('proofBody').innerHTML = `
       ${proofImg}
-      <div class="badges proof-badges">${entryBadges(entry)}</div>
       <p class="proof-line"><strong>Explanation:</strong> ${escapeHtml(entry.explanation || proof.explanation || '')}</p>
       <div class="detail-grid">
         <div class="detail"><span>Amount</span>${fmtPeso(entry.amount_centavos)}</div>

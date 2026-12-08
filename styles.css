@@ -136,6 +136,13 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   border-radius: 12px;
   padding: 8px 11px;
   background: #fff;
+}
+/* Reviewed entries fade into the background instead of wearing a badge. */
+.entry.reviewed { background: rgba(255, 255, 255, .45); border-color: rgba(23, 105, 214, .12); }
+.entry.reviewed .entry-title, .entry.reviewed .entry-amount { opacity: .55; }
+.entry.reviewed .entry-meta { opacity: .6; }
+.entry.reviewed:active { background: rgba(255, 255, 255, .7); }
+.entry {
   text-align: left;
   width: 100%;
   min-height: 0;
@@ -193,7 +200,6 @@ body.tour-lock { overflow: hidden; }
 .modal-actions button { flex: 1; }
 .proof-img { width: 100%; max-height: 30vh; object-fit: contain; background: #f1f5f9; border: 1px solid var(--line); border-radius: 12px; cursor: zoom-in; }
 .proof-img.zoomed { max-height: 68vh; cursor: zoom-out; }
-.proof-badges { margin-top: 6px; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 6px; }
 .detail { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font-size: .86rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail span { display: block; color: var(--muted); font-size: .64rem; font-weight: 750; text-transform: uppercase; letter-spacing: .02em; }
