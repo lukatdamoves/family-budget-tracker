@@ -237,6 +237,18 @@
     $('installBtn').addEventListener('click', handleInstallClick);
     $('gateInstallBtn').addEventListener('click', handleInstallClick);
     $('helpBtn').addEventListener('click', startTour);
+    $('refreshBtn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Refreshing…';
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update();
+        }
+      } catch (_) { /* reload anyway */ }
+      window.location.reload();
+    });
     $('tourNextBtn').addEventListener('click', () => {
       if (tourIndex >= tourSteps.length - 1) endTour();
       else { tourIndex += 1; showTourStep(); }
