@@ -609,16 +609,21 @@
     const parent = isMomOrJames();
     const spender = canSpend();
     const both = parent && spender;
-    return [
+    const steps = [
       { sel: '.month-controls', title: 'Welcome! Month & summary', text: 'Change the month with the arrows. Tap the chart icon to see the month summary — spending by person and by category.' },
       { sel: '.amount-row', title: 'Remaining budget', text: 'This is the family money left. Under it: money sent, money spent, and how many entries are waiting for review.' },
       { sel: '#plusBtn', title: 'The + button', text: both ? 'Tap + to add money or post spending.' : parent ? 'Tap + whenever you send budget money. The balance goes up right away.' : 'Tap + to post spending. Add the amount, category, a short explanation, and a proof photo.' },
-      { sel: '.entries-card', title: 'Spending list', text: 'Every entry is here. Scroll inside the list, and tap an entry to open it.' },
-      { sel: ['.entries-card .entry', '.entries-card'], title: 'Opening an entry', text: parent ? 'Opening an entry shows the proof and marks it Reviewed automatically. Reply with a quick reply or type, then tap Send or press Enter.' : 'Tap your entry to see the proof and replies from Mom or Dad. A “New reply” badge means they answered.' },
-      { sel: '.tips-strip-wrap', title: 'Budget Tips', text: 'Swipe these tips sideways. Tap one to see all the tips for this month.' },
-      { sel: '#liveBadge', title: 'Live updates', text: 'Live means new money, spending, and replies appear by themselves — no refreshing. Keep notifications on so you never miss one.' },
-      { sel: '#helpBtn', title: 'Help', text: 'Tap Help anytime to watch this tour again. That’s everything!' }
+      { sel: '.entries-card', title: 'Spending list', text: 'Every entry is here. Scroll inside the list, and tap an entry to open it. Let me show you:' }
     ];
+    const hasSpent = computeMonthData().monthEntries.some((e) => e.kind === 'spent' && !e.voided_at);
+    if (hasSpent) {
+      steps.push(
+        { sel: ['.proof-img', '.detail-grid'], proof: true, title: 'Proof photo', text: 'This is the proof photo for the spend. Tap it to zoom in. Below it are the explanation, amount, date, category, and proof type.' },
+        { sel: '.reply-box', proof: true, title: 'Replies', text: parent ? 'Opening this entry already marked it Reviewed. Reply here — tap a quick reply or type, then tap Send or press Enter.' : 'Mom and Dad’s replies appear here. Type your reply and tap Send, or press Enter.' }
+      );
+    }
+    steps.push({ sel: '.tips-strip-wrap', title: 'Budget Tips', text: 'Swipe these tips sideways. Tap one to see all the tips for this month. That’s everything!' });
+    return steps;
   }
 
   function startTour() {
@@ -635,6 +640,8 @@
     if (state.me) localStorage.setItem(tourDoneKey(), '1');
     state.tourPending = false;
     document.body.classList.remove('tour-lock');
+    if (state.openEntryId) closeProof();
+    state.tourProof = false;
     closeOverlayById('tourOverlay');
   }
 
@@ -647,9 +654,21 @@
     return null;
   }
 
-  function showTourStep() {
+  async function showTourStep() {
     const step = tourSteps[tourIndex];
     if (!step) { endTour(); return; }
+    // Keep the proof window open only on proof steps. During the tour the
+    // proof window gets no history entry of its own, so Back closes the tour.
+    if (step.proof && !state.openEntryId) {
+      const first = computeMonthData().monthEntries.find((e) => e.kind === 'spent' && !e.voided_at);
+      if (first) {
+        state.tourProof = true;
+        await openProof(first.id);
+      }
+    } else if (!step.proof && state.openEntryId) {
+      closeProof();
+      state.tourProof = false;
+    }
     const el = tourTarget(step);
     if (!el) {
       tourIndex += 1;
@@ -1019,6 +1038,8 @@
     if (top.id === 'tourOverlay') {
       if (state.me) localStorage.setItem(tourDoneKey(), '1');
       document.body.classList.remove('tour-lock');
+      if (state.openEntryId) closeProof();
+      state.tourProof = false;
     }
     $(top.id).classList.add('hidden');
     if (top.id === 'plusMenu') renderApp();
@@ -1185,7 +1206,7 @@
     if (!entry) return;
     state.openEntryId = entryId;
     $('proofOverlay').classList.remove('hidden');
-    navOpen('overlay', 'proofOverlay');
+    if (!state.tourProof) navOpen('overlay', 'proofOverlay');
     $('proofBody').innerHTML = '<div class="empty">Loading proof…</div>';
     try {
       if (!state.proofCache[entryId]) {
