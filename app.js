@@ -874,11 +874,16 @@
     applyState(data);
     if (markers) notifyNewItems(markers, entries, comments);
     // Keep an open proof sheet fresh, unless a reply is being typed.
-    if (state.openEntryId) {
+    if (state.openEntryId && !state.sendingReply) {
       const entry = state.entries.find((e) => e.id === state.openEntryId);
-      const replyDraft = $('replyText')?.value?.trim();
-      if (entry && state.proofCache[entry.id] && !replyDraft) {
+      if (entry && state.proofCache[entry.id]) {
+        const draft = $('replyText')?.value || '';
+        const hadFocus = document.activeElement === $('replyText');
         renderProof(entry, state.proofCache[entry.id]);
+        if (draft) {
+          $('replyText').value = draft;
+          if (hadFocus) $('replyText').focus();
+        }
       }
     }
   }
@@ -1157,7 +1162,15 @@
       byCategory[e.category || 'Other'] = (byCategory[e.category || 'Other'] || 0) + e.amount_centavos;
     });
     const personRows = ['mau', 'maku', 'james'].map((id) => `<div class="mini-row"><span>${escapeHtml(profileName(id))}</span><strong>${fmtPeso(byPerson[id] || 0)}</strong></div>`).join('');
-    $('personSummary').innerHTML = personRows;
+    const sentBy = {};
+    data.monthEntries.filter((e) => e.kind === 'sent' && !e.voided_at).forEach((e) => {
+      sentBy[e.actor_id] = (sentBy[e.actor_id] || 0) + e.amount_centavos;
+    });
+    const sentTotal = Object.values(sentBy).reduce((a, b) => a + b, 0);
+    const sentRows = ['mom', 'dad', 'james'].filter((id) => sentBy[id])
+      .map((id) => `<div class="mini-row"><span>${escapeHtml(profileName(id))} sent</span><strong>${fmtPeso(sentBy[id])}</strong></div>`).join('')
+      + `<div class="mini-row"><span><strong>Combined budget sent</strong></span><strong>${fmtPeso(sentTotal)}</strong></div>`;
+    $('personSummary').innerHTML = sentRows + personRows;
     const catRows = Object.entries(byCategory).sort((a, b) => b[1] - a[1])
       .map(([cat, amt]) => `<div class="mini-row"><span>${escapeHtml(cat)}</span><strong>${fmtPeso(amt)}</strong></div>`).join('');
     $('categorySummary').innerHTML = catRows || '<div class="empty">No spending yet.</div>';
@@ -1372,20 +1385,31 @@
   }
 
   async function submitReply() {
+    if (state.sendingReply) return;
     const entryId = state.openEntryId;
-    const body = $('replyText').value.trim();
+    const input = $('replyText');
+    const body = input.value.trim();
     if (!body) { showStatus('Write a reply first.', 'err'); return; }
+    const sendBtn = $('sendReplyBtn');
+    state.sendingReply = true;
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
     try {
-      await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body, p_mark_reviewed: false });
+      await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body });
       const entry = state.entries.find((e) => e.id === entryId);
-      if (isParentId(state.me.id)) {
-        sendPush({ recipients: [entry?.actor_id, 'james'], title: `${profileName(state.me.id)} replied`, body: excerpt(body) });
-      } else if (state.me.id === 'james') {
-        sendPush({ recipients: [entry?.actor_id], title: 'James replied', body: excerpt(body) });
-      }
+      // Everyone in the conversation gets notified: poster, both parents, James.
+      const recipients = [...new Set([entry?.actor_id, 'mom', 'dad', 'james'])];
+      sendPush({ recipients, title: `${profileName(state.me.id)} replied`, body: excerpt(body) });
+      input.value = '';
       showStatus('Reply sent.');
       await refreshAndReopen(entryId);
-    } catch (err) { showStatus(friendlyError(err), 'err'); }
+    } catch (err) {
+      showStatus(`Reply did not go through: ${friendlyError(err)} Your text is still here — tap Send to retry.`, 'err');
+      input.focus();
+    } finally {
+      state.sendingReply = false;
+      const btn = $('sendReplyBtn');
+      if (btn) { btn.disabled = false; btn.textContent = 'Send'; }
+    }
   }
 
   async function handleAddMoney(e) {
