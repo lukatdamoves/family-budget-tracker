@@ -227,6 +227,7 @@
     window.addEventListener('focus', scheduleRealtimeRefetch);
     $('addMoneyForm').addEventListener('submit', handleAddMoney);
     $('addSpendingForm').addEventListener('submit', handleAddSpending);
+    setupPullToRefresh();
     $('spendAmount').addEventListener('input', updateSpendBalancePreview);
     $('proofFile').addEventListener('change', renderProofPreview);
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
@@ -1501,6 +1502,45 @@
     note.className = 'proof-count';
     note.textContent = `${files.length} file${files.length === 1 ? '' : 's'} selected`;
     box.appendChild(note);
+  }
+
+  function setupPullToRefresh() {
+    const list = $('entriesList');
+    const ind = $('ptrIndicator');
+    let startY = null;
+    let dy = 0;
+    let refreshing = false;
+    list.addEventListener('touchstart', (e) => {
+      if (refreshing || list.scrollTop > 0) { startY = null; return; }
+      startY = e.touches[0].clientY;
+      dy = 0;
+    }, { passive: true });
+    list.addEventListener('touchmove', (e) => {
+      if (startY === null || refreshing) return;
+      dy = e.touches[0].clientY - startY;
+      if (dy > 8) {
+        e.preventDefault();
+        ind.classList.remove('hidden');
+        ind.textContent = dy > 70 ? 'Release to refresh' : '↓ Pull to refresh';
+      }
+    }, { passive: false });
+    list.addEventListener('touchend', async () => {
+      if (startY === null) return;
+      const shouldRefresh = dy > 70 && !refreshing;
+      startY = null;
+      dy = 0;
+      if (!shouldRefresh) { ind.classList.add('hidden'); return; }
+      refreshing = true;
+      ind.textContent = 'Refreshing…';
+      try {
+        await loadState();
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update();
+        }
+      } catch (_) { /* live updates will catch up on their own */ }
+      setTimeout(() => { ind.classList.add('hidden'); refreshing = false; }, 350);
+    });
   }
 
   function showSpendError(message) {
