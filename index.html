@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body>
   <main class="shell">
@@ -198,9 +198,9 @@
             <textarea id="spendExplanation" rows="2" minlength="2" maxlength="240" required placeholder="Rice and eggs for dinner"></textarea>
           </label>
           <label class="wide">Upload proof of what you bought / used money for
-            <input id="proofFile" type="file" accept="image/*" required />
+            <input id="proofFile" type="file" accept="image/*,video/*" multiple required />
           </label>
-          <p class="muted small wide">Proof can be a receipt, item photo, payment screenshot, ticket/fare, or other proof. Photos are compressed before upload.</p>
+          <p class="muted small wide">Up to 6 photos or videos (photo max 10MB, video max 50MB). They are compressed before upload so they load fast and save storage.</p>
           <button class="primary" type="submit">Post spending</button>
         </form>
         </div>
@@ -264,7 +264,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=37"></script>
-  <script src="app.js?v=37" defer></script>
+  <script src="config.js?v=38"></script>
+  <script src="app.js?v=38" defer></script>
 </body>
 </html>

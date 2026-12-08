@@ -8,6 +8,7 @@
   const TOKEN_KEY = 'fbt_session_token';
   const VAPID_PUBLIC_KEY = String(config.VAPID_PUBLIC_KEY || '');
   const PUSH_FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/send-push` : '';
+  const PROOF_FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/proof` : '';
   const NOTIFY_POLL_MS = 30000;
   const MARKERS_PREFIX = 'fbt_notify_markers_';
   const FALLBACK_PROFILE_IDS = ['mom', 'dad', 'mau', 'maku', 'james'];
@@ -362,6 +363,7 @@
     stopRealtime();
     state.token = '';
     state.me = null;
+    state.proofCache = {};
     localStorage.removeItem(TOKEN_KEY);
     closeProof();
     closeOverlayById('tourOverlay');
@@ -383,8 +385,8 @@
 
   async function loadState() {
     const data = await rpc('fbt_get_state', { p_token: state.token });
-    state.proofCache = {};
     applyState(data);
+    scheduleProofPrefetch();
   }
 
   /* ---------------- PWA install + notifications ---------------- */
@@ -624,7 +626,7 @@
     const hasSpent = computeMonthData().monthEntries.some((e) => e.kind === 'spent' && !e.voided_at);
     if (hasSpent) {
       steps.push(
-        { sel: ['.proof-img', '.detail-grid'], proof: true, title: 'Proof photo', text: 'This is the proof photo for the spend — a receipt, item photo, payment screenshot, or fare ticket. Tap it to zoom in, tap again to shrink it back.' },
+        { sel: ['.proof-carousel', '.proof-img', '.detail-grid'], proof: true, title: 'Proof photos & video', text: 'These are the proof photos or video for the spend — a receipt, item photo, payment screenshot, or fare ticket. Swipe sideways if there are several. Tap a photo to zoom in, tap again to shrink it back.' },
         { sel: '.detail-grid', proof: true, title: 'Explanation & details', text: `Above these boxes is the explanation of what the money was for. The boxes show the amount, date, category, and proof type. Under them is the review status${parent ? ' — opening this entry already marked it Reviewed by you' : ' and who reviewed it'}.` },
         { sel: '.comments', proof: true, title: 'Replies', text: parent ? 'Replies between you and the spender appear here, newest at the bottom.' : 'Replies from Mom or Dad appear here. You can answer them below.' },
         { sel: ['.chips', '.reply-box'], proof: true, title: 'Reply & Send', text: parent ? 'Tap a quick reply to fill the box, or type your own. Tap Send or press Enter to send it. The spender gets a notification.' : 'Type your reply here, then tap Send or press Enter. Mom and Dad get a notification.' },
@@ -1212,32 +1214,83 @@
     state.openEntryId = entryId;
     $('proofOverlay').classList.remove('hidden');
     if (!state.tourProof) navOpen('overlay', 'proofOverlay');
-    $('proofBody').innerHTML = '<div class="empty">Loading proof…</div>';
+    $('proofBody').innerHTML = '<div class="empty proof-loading"><span class="spinner"></span>Loading proof…</div>';
     try {
-      if (!state.proofCache[entryId]) {
-        state.proofCache[entryId] = await rpc('fbt_get_proof', { p_token: state.token, p_entry_id: entryId });
-      }
-      await rpc('fbt_mark_read', { p_token: state.token, p_entry_id: entryId }).catch(() => null);
+      const proof = await fetchProof(entryId);
+      rpc('fbt_mark_read', { p_token: state.token, p_entry_id: entryId }).catch(() => null);
       const nowIso = new Date().toISOString();
       const existing = state.reads.find((r) => r.entry_id === entryId);
       if (existing) existing.last_read_at = nowIso;
       else state.reads.push({ entry_id: entryId, profile_id: state.me.id, last_read_at: nowIso });
-      renderProof(entry, state.proofCache[entryId]);
+      if (state.openEntryId !== entryId) return;
+      renderProof(entry, proof);
       renderEntries(computeMonthData());
     } catch (err) {
-      $('proofBody').innerHTML = `<div class="empty">${escapeHtml(friendlyError(err))}</div>`;
+      if (state.openEntryId !== entryId) return;
+      $('proofBody').innerHTML = `<div class="empty">${escapeHtml(friendlyError(err))}<br><button type="button" class="primary proof-retry">Try again</button></div>`;
+      const retry = $('proofBody').querySelector('.proof-retry');
+      if (retry) retry.addEventListener('click', () => openProof(entryId));
     }
   }
+
+  // Fetch proof media for an entry: legacy base64 image, or signed URLs
+  // for storage photos/videos. Cached (signed URLs refreshed after 50 min).
+  async function fetchProof(entryId) {
+    const cached = state.proofCache[entryId];
+    if (cached && Date.now() - cached.at < 50 * 60 * 1000) return cached;
+    const proof = await rpc('fbt_get_proof', { p_token: state.token, p_entry_id: entryId });
+    let items = [];
+    const paths = Array.isArray(proof.proof_paths) ? proof.proof_paths : [];
+    if (paths.length) {
+      const res = await fetch(PROOF_FUNCTION_URL, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'view', token: state.token, entry_id: entryId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(data.items)) throw new Error(data.error || 'Proof could not be loaded.');
+      items = data.items;
+    } else if (proof.proof_data_url) {
+      items = [{ url: proof.proof_data_url, kind: 'image' }];
+    }
+    const result = { ...proof, items, at: Date.now() };
+    state.proofCache[entryId] = result;
+    return result;
+  }
+
+  // Quietly preload proofs for recent entries so opening one is instant.
+  function scheduleProofPrefetch() {
+    if (state.prefetching) return;
+    state.prefetching = true;
+    setTimeout(async () => {
+      try {
+        const targets = state.entries
+          .filter((e) => e.kind === 'spent' && !e.voided_at && e.has_proof && !state.proofCache[e.id])
+          .slice(0, 6);
+        for (const e of targets) {
+          if (!state.me) break;
+          await fetchProof(e.id).catch(() => null);
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      } finally {
+        state.prefetching = false;
+      }
+    }, 900);
+  }
+
 
   function renderProof(entry, proof) {
     const comments = commentsFor(entry.id);
     const canReview = isMomOrJames();
-    const proofImg = proof.proof_data_url
-      ? `<img class="proof-img" alt="Proof uploaded by ${escapeHtml(profileName(entry.actor_id))}" src="${proof.proof_data_url}" />`
-      : '<div class="empty">No proof image saved for this entry.</div>';
+    const items = Array.isArray(proof.items) ? proof.items : [];
+    const proofMedia = items.length
+      ? `<div class="proof-wrap"><div class="proof-carousel" id="proofCarousel">${items.map((it) => it.kind === 'video'
+        ? `<div class="proof-slide"><video class="proof-video" src="${escapeHtml(it.url)}" controls playsinline preload="metadata"></video></div>`
+        : `<div class="proof-slide"><img class="proof-img" alt="Proof uploaded by ${escapeHtml(profileName(entry.actor_id))}" src="${escapeHtml(it.url)}" /></div>`).join('')}</div>${items.length > 1 ? `<div class="proof-count" id="proofCount">1 / ${items.length}</div>` : ''}</div>`
+      : '<div class="empty">No proof saved for this entry.</div>';
     $('proofTitle').textContent = `${profileName(entry.actor_id)} · ${fmtPeso(entry.amount_centavos)}`;
     $('proofBody').innerHTML = `
-      ${proofImg}
+      ${proofMedia}
       <p class="proof-line"><strong>Explanation:</strong> ${escapeHtml(entry.explanation || proof.explanation || '')}</p>
       <div class="detail-grid">
         <div class="detail"><span>Amount</span>${fmtPeso(entry.amount_centavos)}</div>
@@ -1256,8 +1309,18 @@
         <button type="button" id="sendReplyBtn" class="send-btn">Send</button>
       </div>
     `;
-    const img = $('proofBody').querySelector('.proof-img');
-    if (img) img.addEventListener('click', () => img.classList.toggle('zoomed'));
+    $('proofBody').querySelectorAll('.proof-img').forEach((img) => {
+      img.addEventListener('click', () => img.classList.toggle('zoomed'));
+    });
+    const carousel = $('proofCarousel');
+    if (carousel) {
+      carousel.addEventListener('scroll', () => {
+        const count = $('proofCount');
+        if (!count) return;
+        const idx = Math.min(items.length - 1, Math.max(0, Math.round(carousel.scrollLeft / Math.max(1, carousel.clientWidth))));
+        count.textContent = `${idx + 1} / ${items.length}`;
+      }, { passive: true });
+    }
     $('proofBody').querySelectorAll('[data-chip]').forEach((chip) => {
       chip.addEventListener('click', () => {
         $('replyText').value = chip.dataset.chip;
@@ -1296,6 +1359,7 @@
   }
 
   function closeProof() {
+    $('proofBody').querySelectorAll('video').forEach((v) => { try { v.pause(); } catch (_) { /* ignore */ } });
     if (!navSyncClosed('overlay', 'proofOverlay')) {
       state.openEntryId = null;
       $('proofOverlay').classList.add('hidden');
@@ -1349,13 +1413,41 @@
 
   async function handleAddSpending(e) {
     e.preventDefault();
-    const file = $('proofFile').files?.[0];
-    if (!file) { showStatus('Please attach proof of what you bought or used money for.', 'err'); return; }
+    const files = Array.from($('proofFile').files || []);
+    if (!files.length) { showStatus('Please attach proof of what you bought or used money for.', 'err'); return; }
+    if (files.length > 6) { showStatus('Up to 6 proof files only.', 'err'); return; }
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (f.type.startsWith('image/') && f.size > 10 * 1024 * 1024) {
+        showStatus(`Photo ${i + 1} is over 10MB. Please pick a smaller photo.`, 'err'); return;
+      }
+      if (f.type.startsWith('video/') && f.size > 50 * 1024 * 1024) {
+        showStatus(`Video ${i + 1} is over 50MB. Please pick a shorter video.`, 'err'); return;
+      }
+      if (!f.type.startsWith('image/') && !f.type.startsWith('video/')) {
+        showStatus(`File ${i + 1} is not a photo or video.`, 'err'); return;
+      }
+    }
     const submitBtn = e.target.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Compressing proof…';
     try {
-      const proofDataUrl = await compressProofFile(file);
+      const paths = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        let uploadFile;
+        if (f.type.startsWith('image/')) {
+          submitBtn.textContent = `Compressing photo ${i + 1}/${files.length}…`;
+          uploadFile = await compressImageToBlob(f);
+        } else {
+          submitBtn.textContent = `Compressing video ${i + 1}/${files.length}…`;
+          uploadFile = await compressVideo(f, (pct) => {
+            submitBtn.textContent = `Compressing video ${i + 1}/${files.length}… ${pct}%`;
+          });
+        }
+        submitBtn.textContent = `Uploading ${i + 1}/${files.length}…`;
+        paths.push(await uploadProofFile(uploadFile, i));
+      }
+      submitBtn.textContent = 'Posting…';
       const amountCentavos = parsePesoToCentavos($('spendAmount').value);
       const category = $('spendCategory').value;
       await rpc('fbt_add_spending', {
@@ -1365,8 +1457,9 @@
         p_category: category,
         p_proof_type: $('proofType').value,
         p_explanation: $('spendExplanation').value.trim(),
-        p_proof_data_url: proofDataUrl,
-        p_is_example: false
+        p_proof_data_url: null,
+        p_is_example: false,
+        p_proof_paths: paths
       });
       sendPush({
         recipients: ['mom', 'dad'],
@@ -1388,20 +1481,22 @@
     }
   }
 
-  async function decodeImage(file) {
-    if (window.createImageBitmap) {
-      try { return await createImageBitmap(file); } catch (_) { /* fall through */ }
-    }
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
-      img.src = url;
+  async function uploadProofFile(file, index) {
+    const form = new FormData();
+    form.append('token', state.token);
+    form.append('index', String(index));
+    form.append('file', file, file.name || `proof-${index}.jpg`);
+    const res = await fetch(PROOF_FUNCTION_URL, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      body: form
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.path) throw new Error(data.error || 'Proof upload failed. Check your connection and try again.');
+    return data.path;
   }
 
-  async function compressProofFile(file) {
+  async function compressImageToBlob(file) {
     let bitmap;
     try {
       bitmap = await decodeImage(file);
@@ -1413,24 +1508,87 @@
     if (!srcW || !srcH) throw new Error('This photo could not be opened. Please upload JPG/PNG or a screenshot.');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    const maxDims = [1200, 1000, 850, 700, 550];
-    const qualities = [0.72, 0.64, 0.56, 0.48, 0.4];
-    let best = '';
-    for (const maxDim of maxDims) {
+    const attempts = [[1280, 0.72], [1024, 0.64], [850, 0.56], [700, 0.48]];
+    let blob = null;
+    for (const [maxDim, q] of attempts) {
       const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
       canvas.width = Math.max(1, Math.round(srcW * scale));
       canvas.height = Math.max(1, Math.round(srcH * scale));
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      for (const q of qualities) {
-        const dataUrl = canvas.toDataURL('image/jpeg', q);
-        best = dataUrl;
-        if (dataUrl.length <= 480000) return dataUrl;
-      }
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', q));
+      if (blob && blob.size <= 500 * 1024) break;
     }
-    if (best && best.length <= 600000) return best;
-    throw new Error('Proof photo is still too large after compression. Please retake it closer or upload a screenshot.');
+    if (!blob) throw new Error('Photo compression failed. Please try another photo.');
+    return new File([blob], 'proof.jpg', { type: 'image/jpeg' });
+  }
+
+  // Re-encode large videos down to 720p / ~1.4Mbps. Small videos pass
+  // through untouched. Any failure falls back to the original file.
+  async function compressVideo(file, onProgress) {
+    if (file.size <= 12 * 1024 * 1024) return file;
+    try {
+      const url = URL.createObjectURL(file);
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.src = url;
+      await new Promise((resolve, reject) => {
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error('video load failed'));
+        setTimeout(() => reject(new Error('video load timeout')), 15000);
+      });
+      const duration = video.duration || 0;
+      if (!duration || duration > 300) { URL.revokeObjectURL(url); return file; }
+      const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(2, Math.round(video.videoWidth * scale / 2) * 2);
+      canvas.height = Math.max(2, Math.round(video.videoHeight * scale / 2) * 2);
+      const ctx = canvas.getContext('2d');
+      const stream = canvas.captureStream(30);
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          const ac = new AC();
+          const srcNode = ac.createMediaElementSource(video);
+          const dest = ac.createMediaStreamDestination();
+          srcNode.connect(dest);
+          dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+        }
+      } catch (_) { /* video-only is fine */ }
+      const mime = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+        .find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+      if (!mime) { URL.revokeObjectURL(url); return file; }
+      const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1400000, audioBitsPerSecond: 96000 });
+      const chunks = [];
+      recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+      let raf = 0;
+      const draw = () => {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        if (onProgress && duration) onProgress(Math.min(99, Math.round(video.currentTime / duration * 100)));
+        if (!video.ended) raf = requestAnimationFrame(draw);
+      };
+      recorder.start(500);
+      await video.play();
+      draw();
+      await Promise.race([
+        new Promise((resolve) => { video.onended = resolve; }),
+        new Promise((resolve) => setTimeout(resolve, duration * 1500 + 10000))
+      ]);
+      cancelAnimationFrame(raf);
+      recorder.stop();
+      await stopped;
+      URL.revokeObjectURL(url);
+      const type = mime.split(';')[0];
+      const blob = new Blob(chunks, { type });
+      if (!blob.size || blob.size >= file.size) return file;
+      const ext = type === 'video/mp4' ? 'mp4' : 'webm';
+      return new File([blob], `proof.${ext}`, { type });
+    } catch (_) {
+      return file;
+    }
   }
 
   function makeExampleProof(title, lines, accent = '#1769d6') {
