@@ -262,7 +262,7 @@ input, select, textarea { font-size: 16px; }
 .logo { width: 44px !important; height: 44px !important; object-fit: cover; }
 .gate-logo { width: 96px !important; height: 96px !important; object-fit: cover; }
 @media (max-width: 680px) {
-  .form-grid, .grid-two, .summary-columns, .detail-grid { grid-template-columns: 1fr; }
+  .form-grid, .grid-two, .summary-columns { grid-template-columns: 1fr; }
   .summary-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .summary-item { padding: 10px 8px; }
   .summary-item span { font-size: .72rem; }
