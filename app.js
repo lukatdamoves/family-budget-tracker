@@ -1394,7 +1394,7 @@
     state.sendingReply = true;
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
     try {
-      await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body });
+      await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body, p_mark_reviewed: false });
       const entry = state.entries.find((e) => e.id === entryId);
       // Everyone in the conversation gets notified: poster, both parents, James.
       const recipients = [...new Set([entry?.actor_id, 'mom', 'dad', 'james'])];
