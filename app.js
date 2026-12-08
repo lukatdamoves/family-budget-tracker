@@ -1104,10 +1104,9 @@
         ${comments.length ? comments.map((c) => `<div class="comment"><div class="comment-head"><strong>${escapeHtml(profileName(c.author_id))}</strong><span>${escapeHtml(formatDateTime(c.created_at))}</span></div><div>${escapeHtml(c.body)}</div></div>`).join('') : '<div class="empty compact">No replies yet.</div>'}
       </div>
       ${canReview ? `<div class="chips">${QUICK_REPLIES.map((q) => `<button type="button" class="chip" data-chip="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}</div>` : ''}
-      <textarea id="replyText" rows="1" maxlength="300" placeholder="Write a reply..." aria-label="Reply"></textarea>
-      <div class="review-actions">
-        <button type="button" id="sendReplyBtn" class="primary">Reply</button>
-        ${canReview ? '<button type="button" id="replyReviewBtn">Reply + reviewed</button><button type="button" id="markReviewedBtn">Mark reviewed</button>' : ''}
+      <div class="reply-box">
+        <textarea id="replyText" rows="1" maxlength="300" placeholder="Write a reply..." aria-label="Reply"></textarea>
+        <button type="button" id="sendReplyBtn" class="send-btn">Send</button>
       </div>
     `;
     const img = $('proofBody').querySelector('.proof-img');
@@ -1118,10 +1117,34 @@
         $('replyText').focus();
       });
     });
-    $('sendReplyBtn').addEventListener('click', () => submitReply(false));
-    if (canReview) {
-      $('replyReviewBtn').addEventListener('click', () => submitReply(true));
-      $('markReviewedBtn').addEventListener('click', markReviewed);
+    $('sendReplyBtn').addEventListener('click', submitReply);
+    $('replyText').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitReply();
+      }
+    });
+    autoMarkReviewed(entry, canReview);
+  }
+
+  async function autoMarkReviewed(entry, canReview) {
+    if (!canReview || entry.kind !== 'spent' || entry.reviewed_at) return;
+    if (state.autoReviewing === entry.id) return;
+    state.autoReviewing = entry.id;
+    try {
+      await rpc('fbt_mark_reviewed', { p_token: state.token, p_entry_id: entry.id, p_note: '' });
+      if (!entry.is_example) {
+        sendPush({
+          recipients: [entry.actor_id],
+          title: 'Spending reviewed',
+          body: `${profileName(state.me.id)} reviewed your ${fmtPeso(entry.amount_centavos)} spending.`
+        });
+      }
+      await refreshAndReopen(entry.id);
+    } catch (_) {
+      // Viewing still works if auto-review fails; entry stays unreviewed.
+    } finally {
+      state.autoReviewing = null;
     }
   }
 
@@ -1137,37 +1160,19 @@
     if (entryId) await openProof(entryId);
   }
 
-  async function submitReply(markReviewed) {
+  async function submitReply() {
     const entryId = state.openEntryId;
     const body = $('replyText').value.trim();
     if (!body) { showStatus('Write a reply first.', 'err'); return; }
     try {
-      await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body, p_mark_reviewed: Boolean(markReviewed) });
+      await rpc('fbt_add_comment', { p_token: state.token, p_entry_id: entryId, p_body: body, p_mark_reviewed: false });
       const entry = state.entries.find((e) => e.id === entryId);
       if (isParentId(state.me.id)) {
         sendPush({ recipients: [entry?.actor_id, 'james'], title: `${profileName(state.me.id)} replied`, body: excerpt(body) });
       } else if (state.me.id === 'james') {
         sendPush({ recipients: [entry?.actor_id], title: 'James replied', body: excerpt(body) });
       }
-      showStatus(markReviewed ? 'Reply sent and marked reviewed.' : 'Reply sent.');
-      await refreshAndReopen(entryId);
-    } catch (err) { showStatus(friendlyError(err), 'err'); }
-  }
-
-  async function markReviewed() {
-    const entryId = state.openEntryId;
-    const note = $('replyText').value.trim();
-    try {
-      await rpc('fbt_mark_reviewed', { p_token: state.token, p_entry_id: entryId, p_note: note });
-      if (note) {
-        const entry = state.entries.find((e) => e.id === entryId);
-        if (isParentId(state.me.id)) {
-          sendPush({ recipients: [entry?.actor_id, 'james'], title: `${profileName(state.me.id)} replied`, body: excerpt(note) });
-        } else if (state.me.id === 'james') {
-          sendPush({ recipients: [entry?.actor_id], title: 'James replied', body: excerpt(note) });
-        }
-      }
-      showStatus('Marked reviewed.');
+      showStatus('Reply sent.');
       await refreshAndReopen(entryId);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
   }

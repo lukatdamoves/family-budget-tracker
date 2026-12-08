@@ -196,7 +196,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .chips { display: flex; flex-wrap: nowrap; gap: 6px; margin: 6px 0; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { border-radius: 999px; padding: 6px 10px; font-size: .82rem; flex: none; min-height: 38px; }
-#replyText { min-height: 42px; }
+.reply-box { position: relative; margin-top: 4px; }
+#replyText { min-height: 48px; padding-right: 86px; }
+.send-btn { position: absolute; right: 6px; bottom: 6px; background: var(--blue); color: #fff; border: none; border-radius: 10px; padding: 8px 16px; font-weight: 800; min-height: 38px; }
+.send-btn:hover { background: var(--blue-dark); }
 .review-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .review-actions button { min-height: 42px; padding: 8px 12px; font-size: .9rem; }
 .void-row { display: flex; gap: 6px; margin-top: 6px; }
