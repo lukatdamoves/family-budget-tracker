@@ -32,6 +32,8 @@
     selectedLoginProfile: '',
     openEntryId: null,
     openPanel: null,
+    navStack: [],
+    suppressPop: false,
     notifDismissed: false,
     currentTips: [],
     proofCache: {},
@@ -168,6 +170,7 @@
   }
 
   async function init() {
+    history.replaceState({ fbtNav: 0 }, '', location.href);
     registerServiceWorker();
     setupInstallPrompt();
     bindEvents();
@@ -238,20 +241,25 @@
     $('changePinForm').addEventListener('submit', handleChangePin);
     $('installBtn').addEventListener('click', handleInstallClick);
     $('gateInstallBtn').addEventListener('click', handleInstallClick);
-    $('helpBtn').addEventListener('click', () => $('helpOverlay').classList.remove('hidden'));
-    $('closeHelpBtn').addEventListener('click', () => $('helpOverlay').classList.add('hidden'));
-    $('helpOverlay').addEventListener('click', (e) => { if (e.target === $('helpOverlay')) $('helpOverlay').classList.add('hidden'); });
+    $('helpBtn').addEventListener('click', () => { $('helpOverlay').classList.remove('hidden'); navOpen('overlay', 'helpOverlay'); });
+    $('closeHelpBtn').addEventListener('click', () => closeOverlayById('helpOverlay'));
+    $('helpOverlay').addEventListener('click', (e) => { if (e.target === $('helpOverlay')) closeOverlayById('helpOverlay'); });
     $('notifEnableBtn').addEventListener('click', handleNotifClick);
     $('notifLaterBtn').addEventListener('click', dismissNotifModal);
     $('addMoneyToggle').addEventListener('click', () => togglePanel('money'));
     $('spendToggle').addEventListener('click', () => togglePanel('spend'));
     $('tipsSeeAllBtn').addEventListener('click', openTipsSheet);
     $('tipsStrip').addEventListener('click', openTipsSheet);
-    $('closeTipsBtn').addEventListener('click', () => $('tipsOverlay').classList.add('hidden'));
-    $('tipsOverlay').addEventListener('click', (e) => { if (e.target === $('tipsOverlay')) $('tipsOverlay').classList.add('hidden'); });
+    $('closeTipsBtn').addEventListener('click', () => closeOverlayById('tipsOverlay'));
+    $('tipsOverlay').addEventListener('click', (e) => { if (e.target === $('tipsOverlay')) closeOverlayById('tipsOverlay'); });
+    $('notifModal').addEventListener('click', (e) => { if (e.target === $('notifModal')) dismissNotifModal(); });
     $('closeProofBtn').addEventListener('click', closeProof);
     $('proofOverlay').addEventListener('click', (e) => { if (e.target === $('proofOverlay')) closeProof(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); dismissNotifModal(); $('helpOverlay').classList.add('hidden'); $('tipsOverlay').classList.add('hidden'); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') navCloseTop(); });
+    window.addEventListener('popstate', () => {
+      if (state.suppressPop) { state.suppressPop = false; return; }
+      navCloseTop(true);
+    });
   }
 
   function setMonth(monthStr) {
@@ -289,15 +297,20 @@
     $('pinModalTitle').textContent = profile ? profile.display_name : 'Log in';
     $('loginPin').value = '';
     $('pinModal').classList.remove('hidden');
+    navOpen('overlay', 'pinModal');
     setTimeout(() => $('loginPin').focus(), 50);
   }
 
-  function closePinModal() {
-    if ($('pinModal').classList.contains('hidden')) return;
+  function closePinModalDirect() {
     $('pinModal').classList.add('hidden');
     $('loginPin').value = '';
     state.selectedLoginProfile = '';
     renderLoginProfiles();
+  }
+
+  function closePinModal() {
+    if ($('pinModal').classList.contains('hidden')) return;
+    if (!navSyncClosed('overlay', 'pinModal')) closePinModalDirect();
   }
 
   async function handleSetup(e) {
@@ -329,8 +342,7 @@
       const result = await rpc('fbt_login', { p_profile_id: state.selectedLoginProfile, p_pin: $('loginPin').value.trim() });
       state.token = result.token;
       localStorage.setItem(TOKEN_KEY, state.token);
-      $('pinModal').classList.add('hidden');
-      $('loginPin').value = '';
+      closePinModal();
       await loadState();
       showScreen('app');
       afterLogin();
@@ -346,6 +358,9 @@
     state.me = null;
     localStorage.removeItem(TOKEN_KEY);
     closeProof();
+    closeOverlayById('helpOverlay');
+    closeOverlayById('tipsOverlay');
+    collapsePanel();
     updateNotifUI();
     showScreen('login');
   }
@@ -461,11 +476,12 @@
     $('notifEnableBtn').classList.toggle('hidden', !canEnable);
     $('notifLaterBtn').textContent = canEnable ? 'Later' : 'OK';
     $('notifModal').classList.remove('hidden');
+    navOpen('overlay', 'notifModal');
   }
 
   function dismissNotifModal() {
     state.notifDismissed = true;
-    $('notifModal').classList.add('hidden');
+    closeOverlayById('notifModal');
   }
 
   async function currentPushSubscription() {
@@ -484,7 +500,7 @@
   // they are on. "Later" only dismisses it for this session.
   async function updateNotifUI() {
     if (!state.me) {
-      $('notifModal').classList.add('hidden');
+      closeOverlayById('notifModal');
       return;
     }
     if (state.notifDismissed) return;
@@ -499,7 +515,7 @@
     if (Notification.permission === 'granted') {
       const sub = await currentPushSubscription();
       if (sub) {
-        $('notifModal').classList.add('hidden');
+        closeOverlayById('notifModal');
       } else {
         showNotifModal(notifNecessaryText(), true);
       }
@@ -757,13 +773,73 @@
     };
   }
 
-  function togglePanel(panel) {
-    state.openPanel = state.openPanel === panel ? null : panel;
-    renderApp();
-    if (state.openPanel) {
-      const el = panel === 'money' ? $('adminTools') : $('spendingTools');
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /* Back-button navigation: every overlay/panel pushes a history entry,
+     so Android/browser Back closes it instead of exiting the app. */
+  function navOpen(kind, id) {
+    const top = state.navStack[state.navStack.length - 1];
+    if (top && top.kind === kind && top.id === id) return;
+    state.navStack.push({ kind, id });
+    history.pushState({ fbtNav: state.navStack.length }, '', location.href);
+  }
+
+  function hideNavTarget(top) {
+    if (top.kind === 'panel') {
+      state.openPanel = null;
+      renderApp();
+      return;
     }
+    if (top.id === 'proofOverlay') {
+      state.openEntryId = null;
+      $('proofOverlay').classList.add('hidden');
+      return;
+    }
+    if (top.id === 'pinModal') {
+      closePinModalDirect();
+      return;
+    }
+    if (top.id === 'notifModal') state.notifDismissed = true;
+    $(top.id).classList.add('hidden');
+  }
+
+  function navCloseTop(fromPop = false) {
+    const top = state.navStack.pop();
+    if (!top) return false;
+    hideNavTarget(top);
+    if (!fromPop) {
+      state.suppressPop = true;
+      history.back();
+    }
+    return true;
+  }
+
+  function navSyncClosed(kind, id) {
+    const idx = state.navStack.findIndex((n) => n.kind === kind && n.id === id);
+    if (idx === -1) return false;
+    if (idx === state.navStack.length - 1) navCloseTop();
+    else state.navStack.splice(idx, 1);
+    return true;
+  }
+
+  function closeOverlayById(id) {
+    if (!navSyncClosed('overlay', id)) $(id).classList.add('hidden');
+  }
+
+  function collapsePanel() {
+    if (!state.openPanel) return;
+    if (!navSyncClosed('panel', state.openPanel)) state.openPanel = null;
+  }
+
+  function togglePanel(panel) {
+    if (state.openPanel === panel) {
+      collapsePanel();
+      renderApp();
+      return;
+    }
+    state.openPanel = panel;
+    navOpen('panel', panel);
+    renderApp();
+    const el = panel === 'money' ? $('adminTools') : $('spendingTools');
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function actorLabel(id) {
@@ -878,6 +954,7 @@
     if (!entry) return;
     state.openEntryId = entryId;
     $('proofOverlay').classList.remove('hidden');
+    navOpen('overlay', 'proofOverlay');
     $('proofBody').innerHTML = '<div class="empty">Loading proof…</div>';
     try {
       if (!state.proofCache[entryId]) {
@@ -952,8 +1029,10 @@
   }
 
   function closeProof() {
-    state.openEntryId = null;
-    $('proofOverlay').classList.add('hidden');
+    if (!navSyncClosed('overlay', 'proofOverlay')) {
+      state.openEntryId = null;
+      $('proofOverlay').classList.add('hidden');
+    }
   }
 
   async function refreshAndReopen(entryId) {
@@ -1023,7 +1102,7 @@
       });
       $('addMoneyForm').reset();
       $('moneyDate').value = todayISO();
-      state.openPanel = null;
+      collapsePanel();
       await loadState();
       showStatus('Money added to the budget.');
     } catch (err) { showStatus(friendlyError(err), 'err'); }
@@ -1059,7 +1138,7 @@
       $('spendDate').value = todayISO();
       $('spendCategory').value = 'Other';
       $('proofType').value = 'Other proof';
-      state.openPanel = null;
+      collapsePanel();
       await loadState();
       showStatus('Spending posted. Mom or Dad can review the proof.');
     } catch (err) {
@@ -1446,6 +1525,7 @@
 
   function openTipsSheet() {
     $('tipsOverlay').classList.remove('hidden');
+    navOpen('overlay', 'tipsOverlay');
   }
 
   document.addEventListener('DOMContentLoaded', init);
