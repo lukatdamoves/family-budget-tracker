@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><title>decode test</title></head><body><pre id="out">running…</pre><script>
+async function decodeImage(file) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file); } catch (_) {}
+  }
+  const url = URL.createObjectURL(file);
+  try { const img = new Image(); img.src = url; await img.decode(); return img; }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+async function compressImageToBlob(file) {
+  let bitmap;
+  try { bitmap = await decodeImage(file); }
+  catch (_) {
+    if (['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)) return file;
+    throw new Error('This photo format could not be opened here. Please upload JPG/PNG or a screenshot.');
+  }
+  const srcW = bitmap.width || bitmap.naturalWidth;
+  const srcH = bitmap.height || bitmap.naturalHeight;
+  if (!srcW || !srcH) throw new Error('This photo could not be opened. Please upload JPG/PNG or a screenshot.');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const attempts = [[1280,0.72],[1024,0.64],[850,0.56],[700,0.48]];
+  let blob = null;
+  for (const [maxDim,q] of attempts) {
+    const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+    canvas.width = Math.max(1, Math.round(srcW*scale));
+    canvas.height = Math.max(1, Math.round(srcH*scale));
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    blob = await new Promise(r => canvas.toBlob(r,'image/jpeg',q));
+    if (blob && blob.size <= 500*1024) break;
+  }
+  if (!blob) throw new Error('Photo compression failed. Please try another photo.');
+  return new File([blob],'proof.jpg',{type:'image/jpeg'});
+}
+(async () => {
+  const lines = [];
+  // 1) real PNG generated on canvas (like a screenshot named 6607.png)
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 1200;
+  const x = c.getContext('2d'); x.fillStyle = '#1769d6'; x.fillRect(0,0,1600,1200);
+  x.fillStyle = '#fff'; x.font = '80px sans-serif'; x.fillText('test 6607', 100, 200);
+  const pngBlob = await new Promise(r => c.toBlob(r,'image/png'));
+  const pngFile = new File([pngBlob],'6607.png',{type:'image/png'});
+  try { const out = await compressImageToBlob(pngFile); lines.push('PNG 6607.png -> OK ' + out.name + ' ' + out.type + ' ' + out.size + ' bytes'); }
+  catch (e) { lines.push('PNG 6607.png -> FAIL ' + e.message); }
+  // 2) WebP
+  const webpBlob = await new Promise(r => c.toBlob(r,'image/webp',0.8));
+  if (webpBlob) { const wf = new File([webpBlob],'photo.webp',{type:'image/webp'});
+    try { const out = await compressImageToBlob(wf); lines.push('WebP -> OK ' + out.name + ' ' + out.size + ' bytes'); }
+    catch (e) { lines.push('WebP -> FAIL ' + e.message); } }
+  // 3) garbage file with png type (decode fails -> original fallback)
+  const bad = new File([new Uint8Array([1,2,3,4,5])],'bad.png',{type:'image/png'});
+  try { const out = await compressImageToBlob(bad); lines.push('Garbage png -> fallback OK, returned ' + out.name + ' ' + out.size + ' bytes'); }
+  catch (e) { lines.push('Garbage png -> FAIL ' + e.message); }
+  document.getElementById('out').textContent = lines.join('\n');
+})();
+</script></body></html>

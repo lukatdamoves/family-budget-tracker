@@ -1503,21 +1503,29 @@
     box.appendChild(note);
   }
 
+  function showSpendError(message) {
+    const box = $('spendError');
+    box.textContent = message;
+    box.classList.remove('hidden');
+    box.scrollIntoView({ block: 'nearest' });
+  }
+
   async function handleAddSpending(e) {
     e.preventDefault();
+    $('spendError').classList.add('hidden');
     const files = Array.from($('proofFile').files || []);
-    if (!files.length) { showStatus('Please attach proof of what you bought or used money for.', 'err'); return; }
-    if (files.length > 6) { showStatus('Up to 6 proof files only.', 'err'); return; }
+    if (!files.length) { showSpendError('Please attach proof of what you bought or used money for.'); return; }
+    if (files.length > 6) { showSpendError('Up to 6 proof files only.'); return; }
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       if (f.type.startsWith('image/') && f.size > 10 * 1024 * 1024) {
-        showStatus(`Photo ${i + 1} is over 10MB. Please pick a smaller photo.`, 'err'); return;
+        showSpendError(`Photo ${i + 1} is over 10MB. Please pick a smaller photo.`); return;
       }
       if (f.type.startsWith('video/') && f.size > 50 * 1024 * 1024) {
-        showStatus(`Video ${i + 1} is over 50MB. Please pick a shorter video.`, 'err'); return;
+        showSpendError(`Video ${i + 1} is over 50MB. Please pick a shorter video.`); return;
       }
       if (!f.type.startsWith('image/') && !f.type.startsWith('video/')) {
-        showStatus(`File ${i + 1} is not a photo or video.`, 'err'); return;
+        showSpendError(`File ${i + 1} is not a photo or video.`); return;
       }
     }
     const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -1569,7 +1577,7 @@
       await loadState();
       showStatus('Spending posted. Mom or Dad can review the proof.');
     } catch (err) {
-      showStatus(friendlyError(err), 'err');
+      showSpendError(friendlyError(err));
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Post spending';
@@ -1591,11 +1599,27 @@
     return data.path;
   }
 
+  async function decodeImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file); } catch (_) { /* fall through to <img> decode */ }
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
   async function compressImageToBlob(file) {
     let bitmap;
     try {
       bitmap = await decodeImage(file);
     } catch (_) {
+      if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) return file;
       throw new Error('This photo format could not be opened here. Please upload JPG/PNG or a screenshot.');
     }
     const srcW = bitmap.width || bitmap.naturalWidth;
