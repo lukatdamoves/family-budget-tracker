@@ -231,9 +231,13 @@
     $('summaryModal').addEventListener('click', (e) => { if (e.target === $('summaryModal')) closeOverlayById('summaryModal'); });
     $('installBtn').addEventListener('click', handleInstallClick);
     $('gateInstallBtn').addEventListener('click', handleInstallClick);
-    $('helpBtn').addEventListener('click', () => { $('helpOverlay').classList.remove('hidden'); navOpen('overlay', 'helpOverlay'); });
-    $('closeHelpBtn').addEventListener('click', () => closeOverlayById('helpOverlay'));
-    $('helpOverlay').addEventListener('click', (e) => { if (e.target === $('helpOverlay')) closeOverlayById('helpOverlay'); });
+    $('helpBtn').addEventListener('click', startTour);
+    $('tourNextBtn').addEventListener('click', () => {
+      if (tourIndex >= tourSteps.length - 1) endTour();
+      else { tourIndex += 1; showTourStep(); }
+    });
+    $('tourBackBtn').addEventListener('click', () => { if (tourIndex > 0) { tourIndex -= 1; showTourStep(); } });
+    $('tourSkipBtn').addEventListener('click', endTour);
     $('notifEnableBtn').addEventListener('click', handleNotifClick);
     $('notifLaterBtn').addEventListener('click', dismissNotifModal);
     $('plusBtn').addEventListener('click', handlePlusClick);
@@ -359,7 +363,7 @@
     state.me = null;
     localStorage.removeItem(TOKEN_KEY);
     closeProof();
-    closeOverlayById('helpOverlay');
+    closeOverlayById('tourOverlay');
     closeOverlayById('tipsOverlay');
     closeOverlayById('plusMenu');
     collapsePanel();
@@ -484,6 +488,7 @@
   function dismissNotifModal() {
     state.notifDismissed = true;
     closeOverlayById('notifModal');
+    if (state.tourPending) setTimeout(maybeStartTour, 350);
   }
 
   async function currentPushSubscription() {
@@ -518,6 +523,7 @@
       const sub = await currentPushSubscription();
       if (sub) {
         closeOverlayById('notifModal');
+        if (state.tourPending) setTimeout(maybeStartTour, 350);
       } else {
         showNotifModal(notifNecessaryText(), true);
       }
@@ -577,6 +583,90 @@
     } else {
       setTimeout(() => updateNotifUI(), 600);
     }
+    setTimeout(maybeStartTour, 1100);
+  }
+
+  /* ---------------- First-login tutorial ---------------- */
+  let tourIndex = 0;
+  let tourSteps = [];
+
+  function tourDoneKey() {
+    return 'fbt_tour_done_' + (state.me ? state.me.id : '');
+  }
+
+  function maybeStartTour() {
+    if (!state.me) return;
+    if (localStorage.getItem(tourDoneKey())) return;
+    if (!$('notifModal').classList.contains('hidden')) {
+      state.tourPending = true;
+      return;
+    }
+    startTour();
+  }
+
+  function buildTourSteps() {
+    const parent = isMomOrJames();
+    const spender = canSpend();
+    const both = parent && spender;
+    return [
+      { sel: '.month-controls', title: 'Welcome! Month & summary', text: 'Change the month with the arrows. Tap the chart icon to see the month summary — spending by person and by category.' },
+      { sel: '.amount-row', title: 'Remaining budget', text: 'This is the family money left. Under it: money sent, money spent, and how many entries are waiting for review.' },
+      { sel: '#plusBtn', title: 'The + button', text: both ? 'Tap + to add money or post spending.' : parent ? 'Tap + whenever you send budget money. The balance goes up right away.' : 'Tap + to post spending. Add the amount, category, a short explanation, and a proof photo.' },
+      { sel: '.entries-card', title: 'Spending list', text: 'Every entry is here. Scroll inside the list, and tap an entry to open it.' },
+      { sel: '.entries-card', title: 'Opening an entry', text: parent ? 'Opening an entry shows the proof and marks it Reviewed automatically. Reply with a quick reply or type, then tap Send or press Enter.' : 'Tap your entry to see the proof and replies from Mom or Dad. A “New reply” badge means they answered.' },
+      { sel: '.tips-strip-wrap', title: 'Budget Tips', text: 'Swipe these tips sideways. Tap one to see all the tips for this month.' },
+      { sel: '#liveBadge', title: 'Live updates', text: 'Live means new money, spending, and replies appear by themselves — no refreshing. Keep notifications on so you never miss one.' },
+      { sel: '#helpBtn', title: 'Help', text: 'Tap Help anytime to watch this tour again. That’s everything!' }
+    ];
+  }
+
+  function startTour() {
+    if (!state.me) return;
+    tourSteps = buildTourSteps();
+    tourIndex = 0;
+    $('tourOverlay').classList.remove('hidden');
+    navOpen('overlay', 'tourOverlay');
+    showTourStep();
+  }
+
+  function endTour() {
+    if (state.me) localStorage.setItem(tourDoneKey(), '1');
+    state.tourPending = false;
+    closeOverlayById('tourOverlay');
+  }
+
+  function showTourStep() {
+    const step = tourSteps[tourIndex];
+    if (!step) { endTour(); return; }
+    const el = document.querySelector(step.sel);
+    if (!el) {
+      tourIndex += 1;
+      if (tourIndex < tourSteps.length) showTourStep();
+      else endTour();
+      return;
+    }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('tourStep').textContent = `${tourIndex + 1} of ${tourSteps.length}`;
+    $('tourTitle').textContent = step.title;
+    $('tourText').textContent = step.text;
+    $('tourBackBtn').classList.toggle('hidden', tourIndex === 0);
+    $('tourNextBtn').textContent = tourIndex === tourSteps.length - 1 ? 'Done' : 'Next';
+    setTimeout(() => positionTour(el), 380);
+  }
+
+  function positionTour(el) {
+    const r = el.getBoundingClientRect();
+    const ring = $('tourRing');
+    const pad = 6;
+    ring.style.left = `${r.left - pad}px`;
+    ring.style.top = `${r.top - pad}px`;
+    ring.style.width = `${r.width + pad * 2}px`;
+    ring.style.height = `${r.height + pad * 2}px`;
+    const card = $('tourCard');
+    const cardH = 200;
+    let top = r.bottom + 14;
+    if (top + cardH > window.innerHeight) top = Math.max(12, r.top - cardH - 14);
+    card.style.top = `${top}px`;
   }
 
   function profileIdsExceptMe() {
@@ -898,7 +988,11 @@
       closePinModalDirect();
       return;
     }
-    if (top.id === 'notifModal') state.notifDismissed = true;
+    if (top.id === 'notifModal') {
+      state.notifDismissed = true;
+      if (state.tourPending) setTimeout(maybeStartTour, 350);
+    }
+    if (top.id === 'tourOverlay' && state.me) localStorage.setItem(tourDoneKey(), '1');
     $(top.id).classList.add('hidden');
     if (top.id === 'plusMenu') renderApp();
   }
