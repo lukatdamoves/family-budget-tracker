@@ -226,7 +226,9 @@
     $('addMoneyForm').addEventListener('submit', handleAddMoney);
     $('addSpendingForm').addEventListener('submit', handleAddSpending);
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
-    $('changePinForm').addEventListener('submit', handleChangePin);
+    $('summaryBtn').addEventListener('click', () => { $('summaryModal').classList.remove('hidden'); navOpen('overlay', 'summaryModal'); });
+    $('summaryCloseBtn').addEventListener('click', () => closeOverlayById('summaryModal'));
+    $('summaryModal').addEventListener('click', (e) => { if (e.target === $('summaryModal')) closeOverlayById('summaryModal'); });
     $('installBtn').addEventListener('click', handleInstallClick);
     $('gateInstallBtn').addEventListener('click', handleInstallClick);
     $('helpBtn').addEventListener('click', () => { $('helpOverlay').classList.remove('hidden'); navOpen('overlay', 'helpOverlay'); });
@@ -990,7 +992,7 @@
     renderSummaries(data);
     renderTips(data);
     renderEntries(data);
-    renderChangePinOptions();
+    $('summaryTitle').textContent = `${formatMonth(data.month)} summary`;
   }
 
   function renderSummaries(data) {
@@ -1393,34 +1395,6 @@
       const result = await rpc('fbt_load_examples', { p_token: state.token, p_examples: buildExamples() });
       await loadState();
       showStatus(`Loaded ${result.count || 8} example entries. Mom and Dad can practice review and replies.`);
-    } catch (err) { showStatus(friendlyError(err), 'err'); }
-  }
-
-  function renderChangePinOptions() {
-    const select = $('changePinProfile');
-    select.innerHTML = state.profiles.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.display_name)}</option>`).join('');
-    if (state.me?.id === 'james') {
-      $('changePinProfileWrap').classList.remove('hidden');
-      $('currentPinWrap').classList.add('hidden');
-      select.value = 'mom';
-    } else {
-      $('changePinProfileWrap').classList.add('hidden');
-      $('currentPinWrap').classList.remove('hidden');
-      select.value = state.me?.id || 'mau';
-    }
-  }
-
-  async function handleChangePin(e) {
-    e.preventDefault();
-    const profileId = state.me?.id === 'james' ? $('changePinProfile').value : state.me.id;
-    const newPin = $('newPin').value.trim();
-    const currentPin = $('currentPin').value.trim();
-    if (!/^[0-9]{4,8}$/.test(newPin)) { showStatus('New PIN must be 4–8 digits.', 'err'); return; }
-    try {
-      await rpc('fbt_change_pin', { p_token: state.token, p_profile_id: profileId, p_current_pin: currentPin, p_new_pin: newPin });
-      $('changePinForm').reset();
-      renderChangePinOptions();
-      showStatus(`PIN changed for ${profileName(profileId)}.`);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
 
