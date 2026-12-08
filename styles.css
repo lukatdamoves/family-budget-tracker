@@ -198,6 +198,8 @@ summary { cursor: pointer; font-weight: 800; }
 .action-row { display: flex; gap: 10px; margin: 2px 0 12px; }
 .action-row button { flex: 1; min-height: 54px; font-size: 1.02rem; border-radius: 16px; }
 .entries-card { padding-top: 14px; }
+.live-badge { font-size: .78rem; font-weight: 800; color: var(--green); background: var(--green-bg); border-radius: 999px; padding: 4px 10px; }
+.live-badge.off { color: var(--muted); background: #eef1f5; }
 .entries-card .tabs { margin: 10px 0 12px; }
 details.card summary { font-size: 1rem; padding: 2px 0; }
 details.card .summary-columns { margin-top: 10px; }

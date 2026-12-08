@@ -228,9 +228,8 @@
       document.querySelectorAll('#filterTabs button').forEach((b) => b.classList.toggle('active', b === btn));
       renderEntries(computeMonthData());
     });
-    $('refreshBtn').addEventListener('click', async () => {
-      try { await loadState(); showStatus('Refreshed.'); } catch (err) { showStatus(friendlyError(err), 'err'); }
-    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleRealtimeRefetch(); });
+    window.addEventListener('focus', scheduleRealtimeRefetch);
     $('addMoneyForm').addEventListener('submit', handleAddMoney);
     $('addSpendingForm').addEventListener('submit', handleAddSpending);
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
@@ -354,6 +353,7 @@
   // runs internally if the saved session becomes invalid.
   function clearSession() {
     stopPolling();
+    stopRealtime();
     state.token = '';
     state.me = null;
     localStorage.removeItem(TOKEN_KEY);
@@ -566,6 +566,7 @@
 
   function afterLogin() {
     startPolling();
+    startRealtime();
     state.notifDismissed = false;
     // If permission was already granted, refresh the saved subscription
     // (endpoints can rotate), then show the reminder popup if still off.
@@ -751,6 +752,103 @@
       window.clearInterval(pollTimer);
       pollTimer = null;
     }
+  }
+
+  /* Live updates over Supabase Realtime (websocket). The database sends a
+     tiny "change" ping on a public broadcast channel whenever entries or
+     comments change; the app then refetches through the secure RPCs.
+     The 30s poll stays as a fallback if the socket drops. */
+  let rtSocket = null;
+  let rtHeartbeat = null;
+  let rtReconnectTimer = null;
+  let rtRefetchTimer = null;
+  let rtLastRefetch = 0;
+  let rtBackoff = 2000;
+  let rtWanted = false;
+
+  function setLiveBadge(on) {
+    const el = $('liveBadge');
+    if (!el) return;
+    el.classList.toggle('off', !on);
+    el.textContent = on ? '● Live' : '● Reconnecting';
+  }
+
+  function startRealtime() {
+    if (rtWanted) return;
+    rtWanted = true;
+    connectRealtime();
+  }
+
+  function stopRealtime() {
+    rtWanted = false;
+    clearInterval(rtHeartbeat);
+    clearTimeout(rtReconnectTimer);
+    clearTimeout(rtRefetchTimer);
+    if (rtSocket) {
+      try { rtSocket.close(); } catch (_) { /* already closed */ }
+      rtSocket = null;
+    }
+    setLiveBadge(false);
+  }
+
+  function connectRealtime() {
+    if (!rtWanted) return;
+    const url = SUPABASE_URL.replace(/^http/, 'ws') +
+      '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPABASE_ANON_KEY) + '&vsn=1.0.0';
+    try {
+      rtSocket = new WebSocket(url);
+    } catch (_) {
+      scheduleRtReconnect();
+      return;
+    }
+    rtSocket.onopen = () => {
+      rtBackoff = 2000;
+      setLiveBadge(true);
+      rtSocket.send(JSON.stringify({
+        topic: 'realtime:fbt-live',
+        event: 'phx_join',
+        payload: { config: { broadcast: { self: false } } },
+        ref: '1'
+      }));
+      clearInterval(rtHeartbeat);
+      rtHeartbeat = setInterval(() => {
+        if (rtSocket && rtSocket.readyState === WebSocket.OPEN) {
+          rtSocket.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(Date.now()) }));
+        }
+      }, 25000);
+    };
+    rtSocket.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch (_) { return; }
+      if (msg.event === 'broadcast' && msg.payload && msg.payload.event === 'change') {
+        scheduleRealtimeRefetch();
+      }
+    };
+    rtSocket.onclose = () => {
+      setLiveBadge(false);
+      clearInterval(rtHeartbeat);
+      scheduleRtReconnect();
+    };
+    rtSocket.onerror = () => {
+      try { rtSocket.close(); } catch (_) { /* already closed */ }
+    };
+  }
+
+  function scheduleRtReconnect() {
+    if (!rtWanted) return;
+    clearTimeout(rtReconnectTimer);
+    rtReconnectTimer = setTimeout(connectRealtime, rtBackoff);
+    rtBackoff = Math.min(rtBackoff * 2, 30000);
+  }
+
+  function scheduleRealtimeRefetch() {
+    if (!state.token || !state.me) return;
+    const wait = Math.max(600, 2000 - (Date.now() - rtLastRefetch));
+    clearTimeout(rtRefetchTimer);
+    rtRefetchTimer = setTimeout(() => {
+      rtLastRefetch = Date.now();
+      pollOnce();
+    }, wait);
   }
 
   function computeMonthData() {
