@@ -3,15 +3,15 @@
    Bump CACHE_VERSION whenever the app shell files change. */
 'use strict';
 
-const CACHE_VERSION = 'v17';
+const CACHE_VERSION = 'v18';
 const CACHE_NAME = `family-budget-tracker-${CACHE_VERSION}`;
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=17',
-  './app.js?v=17',
-  './config.js?v=17',
+  './styles.css?v=18',
+  './app.js?v=18',
+  './config.js?v=18',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',

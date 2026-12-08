@@ -221,13 +221,6 @@
     $('prevMonthBtn').addEventListener('click', () => setMonth(addMonths(state.selectedMonth, -1)));
     $('nextMonthBtn').addEventListener('click', () => setMonth(addMonths(state.selectedMonth, 1)));
     $('monthInput').addEventListener('change', (e) => setMonth(e.target.value || currentMonth()));
-    $('filterTabs').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-filter]');
-      if (!btn) return;
-      state.filter = btn.dataset.filter;
-      document.querySelectorAll('#filterTabs button').forEach((b) => b.classList.toggle('active', b === btn));
-      renderEntries(computeMonthData());
-    });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleRealtimeRefetch(); });
     window.addEventListener('focus', scheduleRealtimeRefetch);
     $('addMoneyForm').addEventListener('submit', handleAddMoney);
@@ -1028,7 +1021,6 @@
     const badges = [];
     if (entry.is_example) badges.push('<span class="badge example">Example</span>');
     if (entry.kind === 'spent') {
-      if (entry.voided_at) badges.push(`<span class="badge voided">Voided by ${escapeHtml(actorLabel(entry.voided_by))}</span>`);
       else if (entry.reviewed_at) badges.push(`<span class="badge reviewed">Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))}</span>`);
       else badges.push('<span class="badge pending">Not reviewed yet</span>');
       const count = commentsFor(entry.id).length;
@@ -1040,26 +1032,20 @@
 
   function renderEntries(data) {
     const list = $('entriesList');
-    let rows = data.monthEntries;
-    if (state.filter === 'not_reviewed') rows = rows.filter((e) => e.kind === 'spent' && !e.voided_at && !e.reviewed_at);
-    if (state.filter === 'reviewed') rows = rows.filter((e) => e.kind === 'spent' && !e.voided_at && e.reviewed_at);
-    if (state.filter === 'voided') rows = rows.filter((e) => e.voided_at);
+    const rows = data.monthEntries.filter((e) => !e.voided_at);
     if (!rows.length) {
-      list.innerHTML = '<div class="empty">No entries for this view yet.</div>';
+      list.innerHTML = '<div class="empty">No entries yet.</div>';
       return;
     }
     list.innerHTML = rows.map((e) => {
       if (e.kind === 'sent') {
-        const voidBtn = isMomOrJames()
-          ? `<button type="button" class="small-btn" data-void-money="${e.id}" data-void="${e.voided_at ? '0' : '1'}">${e.voided_at ? 'Unvoid' : 'Void'}</button>`
-          : '';
-        return `<article class="entry sent ${e.voided_at ? 'voided' : ''}">
+        return `<article class="entry sent">
           <div class="entry-main"><div><div class="entry-title">${state.me && e.actor_id === state.me.id ? 'You sent money' : `Money sent by ${escapeHtml(profileName(e.actor_id))}`}</div>
           <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))}${e.explanation ? ' · ' + escapeHtml(e.explanation) : ''}</div></div>
           <div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div>
-          <div class="badges">${entryBadges(e)}${voidBtn}</div></article>`;
+          <div class="badges">${entryBadges(e)}</div></article>`;
       }
-      return `<button type="button" class="entry ${e.voided_at ? 'voided' : ''}" data-entry="${e.id}">
+      return `<button type="button" class="entry" data-entry="${e.id}">
         <div class="entry-main"><div><div class="entry-title">${escapeHtml(profileName(e.actor_id))} · ${escapeHtml(e.category || 'Other')}</div>
         <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))} · ${escapeHtml(e.proof_type || 'Proof')}<br>${escapeHtml(e.explanation || '')}</div></div>
         <div class="entry-amount spent">-${fmtPeso(e.amount_centavos)}</div></div>
@@ -1068,17 +1054,6 @@
     list.querySelectorAll('button[data-entry]').forEach((btn) => {
       btn.addEventListener('click', () => openProof(btn.dataset.entry));
     });
-    list.querySelectorAll('button[data-void-money]').forEach((btn) => {
-      btn.addEventListener('click', () => voidMoneyEntry(btn.dataset.voidMoney, btn.dataset.void === '1'));
-    });
-  }
-
-  async function voidMoneyEntry(entryId, voidIt) {
-    try {
-      await rpc('fbt_void_entry', { p_token: state.token, p_entry_id: entryId, p_note: voidIt ? 'Voided money entry' : '', p_void: Boolean(voidIt) });
-      showStatus(voidIt ? 'Money entry voided.' : 'Money entry unvoided.');
-      await loadState();
-    } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
 
   async function openProof(entryId) {
@@ -1121,7 +1096,7 @@
         <div class="detail"><span>Proof</span>${escapeHtml(entry.proof_type || proof.proof_type || 'Proof')}</div>
       </div>
       <p class="proof-line"><strong>Explanation:</strong> ${escapeHtml(entry.explanation || proof.explanation || '')}</p>
-      <p class="proof-line muted">${entry.voided_at ? `Voided by ${escapeHtml(actorLabel(entry.voided_by))} · ${escapeHtml(formatDateTime(entry.voided_at))}` : entry.reviewed_at ? `Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))} · ${escapeHtml(formatDateTime(entry.reviewed_at))}` : 'Not reviewed yet'}${entry.review_note ? ` · Note: ${escapeHtml(entry.review_note)}` : ''}${entry.void_note ? ` · Void note: ${escapeHtml(entry.void_note)}` : ''}</p>
+      <p class="proof-line muted">${entry.reviewed_at ? `Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))} · ${escapeHtml(formatDateTime(entry.reviewed_at))}` : 'Not reviewed yet'}${entry.review_note ? ` · Note: ${escapeHtml(entry.review_note)}` : ''}</p>
       <div class="replies-head">Replies${comments.length ? ` (${comments.length})` : ''}</div>
       <div class="comments">
         ${comments.length ? comments.map((c) => `<div class="comment"><div class="comment-head"><strong>${escapeHtml(profileName(c.author_id))}</strong><span>${escapeHtml(formatDateTime(c.created_at))}</span></div><div>${escapeHtml(c.body)}</div></div>`).join('') : '<div class="empty compact">No replies yet.</div>'}
@@ -1132,10 +1107,6 @@
         <button type="button" id="sendReplyBtn" class="primary">Reply</button>
         ${canReview ? '<button type="button" id="replyReviewBtn">Reply + reviewed</button><button type="button" id="markReviewedBtn">Mark reviewed</button>' : ''}
       </div>
-      ${canReview ? `<div class="void-row">
-        <input id="voidNote" type="text" maxlength="160" placeholder="Void reason (optional)" aria-label="Void note" />
-        ${entry.voided_at ? '<button type="button" id="unvoidBtn">Unvoid</button>' : '<button type="button" id="voidBtn" class="danger-outline">Void</button>'}
-      </div>` : ''}
     `;
     const img = $('proofBody').querySelector('.proof-img');
     if (img) img.addEventListener('click', () => img.classList.toggle('zoomed'));
@@ -1149,10 +1120,6 @@
     if (canReview) {
       $('replyReviewBtn').addEventListener('click', () => submitReply(true));
       $('markReviewedBtn').addEventListener('click', markReviewed);
-      const voidBtn = $('voidBtn');
-      const unvoidBtn = $('unvoidBtn');
-      if (voidBtn) voidBtn.addEventListener('click', () => voidEntry(true));
-      if (unvoidBtn) unvoidBtn.addEventListener('click', () => voidEntry(false));
     }
   }
 
@@ -1199,16 +1166,6 @@
         }
       }
       showStatus('Marked reviewed.');
-      await refreshAndReopen(entryId);
-    } catch (err) { showStatus(friendlyError(err), 'err'); }
-  }
-
-  async function voidEntry(voidIt) {
-    const entryId = state.openEntryId;
-    const note = ($('voidNote')?.value || $('replyText')?.value || '').trim();
-    try {
-      await rpc('fbt_void_entry', { p_token: state.token, p_entry_id: entryId, p_note: note, p_void: Boolean(voidIt) });
-      showStatus(voidIt ? 'Entry voided. Amount restored.' : 'Entry unvoided.');
       await refreshAndReopen(entryId);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
@@ -1422,11 +1379,11 @@
         ]
       },
       {
-        actor_id: 'maku', amount_centavos: 30000, entry_date: d4, category: 'Other', proof_type: 'Other proof',
-        explanation: 'Wrong entry example',
-        proof_data_url: makeExampleProof('Other proof', ['Wrong entry example', 'Amount: ₱300.00', `Date: ${d4}`], '#b3261e'),
-        voided: true, void_note: 'Voided example — wrong amount',
-        comments: [{ author_id: 'mom', body: 'Voided example — wrong amount' }]
+        actor_id: 'maku', amount_centavos: 30000, entry_date: d4, category: 'Household', proof_type: 'Item photo',
+        explanation: 'Dish soap and sponge',
+        proof_data_url: makeExampleProof('Item photo', ['Dish soap and sponge', 'Amount: ₱300.00', `Date: ${d4}`], '#1769d6'),
+        reviewed: true, review_note: 'Okay, reviewed.',
+        comments: [{ author_id: 'mom', body: 'Okay, reviewed.' }]
       }
     ];
   }
@@ -1435,7 +1392,7 @@
     try {
       const result = await rpc('fbt_load_examples', { p_token: state.token, p_examples: buildExamples() });
       await loadState();
-      showStatus(`Loaded ${result.count || 8} example entries. Mom and Dad can practice review, replies, and void.`);
+      showStatus(`Loaded ${result.count || 8} example entries. Mom and Dad can practice review and replies.`);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
 
