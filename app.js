@@ -613,7 +613,7 @@
       { sel: '.month-controls', title: 'Welcome! Month & summary', text: 'Change the month with the arrows. Tap the chart icon to see the month summary — spending by person and by category.' },
       { sel: '.amount-row', title: 'Remaining budget', text: 'This is the family money left. Under it: money sent, money spent, and how many entries are waiting for review.' },
       { sel: '#plusBtn', title: 'The + button', text: both ? 'Tap + to add money or post spending.' : parent ? 'Tap + whenever you send budget money. The balance goes up right away.' : 'Tap + to post spending. Add the amount, category, a short explanation, and a proof photo.' },
-      { sel: '.entries-card', title: 'Spending list', text: `Every entry is here. Scroll inside the list, and tap an entry to open it. ${parent ? 'Entries you already reviewed look faded.' : 'Entries Mom or Dad already reviewed look faded.'} Let me show you:` }
+      { sel: '.entries-card', title: 'Spending list', text: `Every entry is here. Scroll inside the list, and tap an entry to open it. ${parent ? 'Entries you already reviewed have a big REVIEWED stamp behind them.' : 'Entries Mom or Dad already reviewed have a big REVIEWED stamp behind them.'} Let me show you:` }
     ];
     const hasSpent = computeMonthData().monthEntries.some((e) => e.kind === 'spent' && !e.voided_at);
     if (hasSpent) {
