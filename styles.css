@@ -210,6 +210,13 @@ body.tour-lock { overflow: hidden; }
 .notif-card .modal-actions button { min-height: 46px; }
 #loginForm { grid-template-columns: 1fr; }
 #loginForm .modal-actions { grid-column: 1 / -1; }
+.proof-preview { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.proof-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.proof-thumb.video { display: inline-flex; align-items: center; justify-content: center; background: #eef2f7; font-size: 1.4rem; }
+.proof-count { font-weight: 700; font-size: .88rem; }
+.spend-balance { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--green-bg); color: var(--green); font-weight: 700; font-size: .92rem; text-align: center; }
+.spend-balance.over { background: var(--red-bg); color: var(--red); }
+#proofFile::file-selector-button { padding: 8px 12px; margin-right: 8px; border: 1px solid var(--line); border-radius: 10px; background: #f2f7ff; font-weight: 700; }
 .pin-error { grid-column: 1 / -1; margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--red-bg); color: var(--red); font-weight: 700; font-size: .9rem; text-align: center; }
 .modal-actions { display: flex; gap: 10px; }
 .modal-actions button { flex: 1; }
@@ -310,6 +317,8 @@ input, select, textarea { font-size: 16px; }
 .gate-logo { width: 80px !important; height: 80px !important; object-fit: cover; }
 @media (max-width: 680px) {
   .form-grid, .grid-two, .summary-columns { grid-template-columns: 1fr; }
+  #addSpendingForm { grid-template-columns: 1fr 1fr; }
+  #addSpendingForm select { font-size: .92rem; }
   .summary-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .summary-item { padding: 10px 8px; }
   .summary-item span { font-size: .72rem; }

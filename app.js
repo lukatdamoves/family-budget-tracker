@@ -20,6 +20,7 @@
     'Ask me first next time',
     'Wrong proof, please repost'
   ];
+  const SPENDER_QUICK_REPLIES = ['Okay po', 'Noted po', 'Sorry po, will explain', 'Thank you po'];
 
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || '',
@@ -226,6 +227,8 @@
     window.addEventListener('focus', scheduleRealtimeRefetch);
     $('addMoneyForm').addEventListener('submit', handleAddMoney);
     $('addSpendingForm').addEventListener('submit', handleAddSpending);
+    $('spendAmount').addEventListener('input', updateSpendBalancePreview);
+    $('proofFile').addEventListener('change', renderProofPreview);
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
     $('summaryBtn').addEventListener('click', () => { $('summaryModal').classList.remove('hidden'); navOpen('overlay', 'summaryModal'); });
     $('summaryCloseBtn').addEventListener('click', () => closeOverlayById('summaryModal'));
@@ -1151,8 +1154,20 @@
     const data = computeMonthData();
     $('remainingBudget').textContent = fmtPeso(data.remaining);
     $('sentTotal').textContent = '+' + fmtPeso(data.sentCum);
-    $('spentTotal').textContent = '-' + fmtPeso(data.spentCum);
-    $('unreviewedCount').textContent = String(data.unreviewed);
+    const siblingView = canSpend() && !isMomOrJames();
+    if (siblingView) {
+      const ownSpent = data.spentMonthEntries.filter((e) => e.actor_id === state.me.id).reduce((a, e) => a + e.amount_centavos, 0);
+      const ownWaiting = data.monthEntries.filter((e) => e.kind === 'spent' && !e.voided_at && !e.reviewed_at && e.actor_id === state.me.id).length;
+      $('spentLabel').textContent = 'You spent';
+      $('spentTotal').textContent = '-' + fmtPeso(ownSpent);
+      $('unreviewedLabel').textContent = 'Your waiting';
+      $('unreviewedCount').textContent = String(ownWaiting);
+    } else {
+      $('spentLabel').textContent = 'Money spent';
+      $('spentTotal').textContent = '-' + fmtPeso(data.spentCum);
+      $('unreviewedLabel').textContent = 'Waiting review';
+      $('unreviewedCount').textContent = String(data.unreviewed);
+    }
     $('monthInput').value = state.selectedMonth;
     $('plusBtn').classList.toggle('open', Boolean(state.openPanel) || !$('plusMenu').classList.contains('hidden'));
     $('plusBtn').setAttribute('aria-label', isMomOrJames() && canSpend() ? 'Add' : isMomOrJames() ? 'Add money' : 'Post spending');
@@ -1211,7 +1226,7 @@
     const list = $('entriesList');
     const rows = data.monthEntries.filter((e) => !e.voided_at);
     if (!rows.length) {
-      list.innerHTML = '<div class="empty">No entries yet.</div>';
+      list.innerHTML = `<div class="empty">${canSpend() && !isMomOrJames() ? 'No entries yet. Tap + to post your first spending.' : 'No entries yet.'}</div>`;
       return;
     }
     list.innerHTML = rows.map((e) => {
@@ -1223,7 +1238,7 @@
       }
       const replyCount = commentsFor(e.id).length;
       return `<button type="button" class="entry${e.reviewed_at ? ' reviewed' : ''}" data-entry="${e.id}">
-        <div class="entry-main"><div><div class="entry-title">${escapeHtml(profileName(e.actor_id))} · ${escapeHtml(e.category || 'Other')}</div>
+        <div class="entry-main"><div><div class="entry-title">${state.me && e.actor_id === state.me.id ? 'You' : escapeHtml(profileName(e.actor_id))} · ${escapeHtml(e.category || 'Other')}</div>
         <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))} · ${escapeHtml(e.proof_type || 'Proof')}${replyCount ? ` · ${replyCount} repl${replyCount === 1 ? 'y' : 'ies'}` : ''}<br>${escapeHtml(e.explanation || '')}</div></div>
         <div class="entry-side"><div class="entry-amount spent">-${fmtPeso(e.amount_centavos)}</div>${e.reviewed_at ? `<div class="entry-reviewed">✓ Reviewed by ${escapeHtml(actorLabel(e.reviewed_by))}</div>` : ''}</div></div>
         ${entryFlags(e)}</button>`;
@@ -1328,7 +1343,7 @@
       <div class="comments">
         ${comments.length ? comments.map((c) => `<div class="comment"><div class="comment-head"><strong>${escapeHtml(profileName(c.author_id))}</strong><span>${escapeHtml(formatDateTime(c.created_at))}</span></div><div>${escapeHtml(c.body)}</div></div>`).join('') : '<div class="empty compact">No replies yet.</div>'}
       </div>
-      ${canReview ? `<div class="chips">${QUICK_REPLIES.map((q) => `<button type="button" class="chip" data-chip="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}</div>` : ''}
+      ${canReview ? `<div class="chips">${QUICK_REPLIES.map((q) => `<button type="button" class="chip" data-chip="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}</div>` : (entry.actor_id === state.me.id ? `<div class="chips">${SPENDER_QUICK_REPLIES.map((q) => `<button type="button" class="chip" data-chip="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}</div>` : '')}
       <div class="reply-box">
         <textarea id="replyText" rows="1" maxlength="300" placeholder="Write a reply..." aria-label="Reply"></textarea>
         <button type="button" id="sendReplyBtn" class="send-btn">Send</button>
@@ -1447,6 +1462,45 @@
     } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
 
+  function updateSpendBalancePreview() {
+    const box = $('spendBalancePreview');
+    const amt = parsePesoToCentavos($('spendAmount').value);
+    if (!amt) { box.classList.add('hidden'); return; }
+    const after = computeMonthData().remaining - amt;
+    box.classList.remove('hidden');
+    box.classList.toggle('over', after < 0);
+    box.textContent = after >= 0
+      ? `Budget after posting: ${fmtPeso(after)}`
+      : `⚠️ This is ${fmtPeso(-after)} over the remaining budget.`;
+  }
+
+  function renderProofPreview() {
+    const box = $('proofPreview');
+    const files = Array.from($('proofFile').files || []);
+    box.innerHTML = '';
+    if (!files.length) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    files.slice(0, 6).forEach((f) => {
+      if (f.type.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.className = 'proof-thumb';
+        img.alt = f.name;
+        img.src = URL.createObjectURL(f);
+        box.appendChild(img);
+      } else {
+        const span = document.createElement('span');
+        span.className = 'proof-thumb video';
+        span.textContent = '🎬';
+        span.title = f.name;
+        box.appendChild(span);
+      }
+    });
+    const note = document.createElement('span');
+    note.className = 'proof-count';
+    note.textContent = `${files.length} file${files.length === 1 ? '' : 's'} selected`;
+    box.appendChild(note);
+  }
+
   async function handleAddSpending(e) {
     e.preventDefault();
     const files = Array.from($('proofFile').files || []);
@@ -1503,6 +1557,9 @@
         body: `${profileName(state.me.id)} posted ${fmtPeso(amountCentavos)} · ${category}`
       });
       $('addSpendingForm').reset();
+      $('proofPreview').classList.add('hidden');
+      $('proofPreview').innerHTML = '';
+      $('spendBalancePreview').classList.add('hidden');
       $('spendDate').value = todayISO();
       $('spendCategory').value = 'Other';
       $('proofType').value = 'Other proof';

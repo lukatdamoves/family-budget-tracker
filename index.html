@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=54" />
+  <link rel="stylesheet" href="styles.css?v=55" />
 </head>
 <body>
   <main class="shell">
@@ -131,9 +131,9 @@
           </div>
         </div>
         <div class="summary-grid">
-          <div class="summary-item"><span>Money sent</span><strong id="sentTotal">₱0.00</strong></div>
-          <div class="summary-item"><span>Money spent</span><strong id="spentTotal">₱0.00</strong></div>
-          <div class="summary-item"><span>Waiting review</span><strong id="unreviewedCount">0</strong></div>
+          <div class="summary-item"><span id="sentLabel">Money sent</span><strong id="sentTotal">₱0.00</strong></div>
+          <div class="summary-item"><span id="spentLabel">Money spent</span><strong id="spentTotal">₱0.00</strong></div>
+          <div class="summary-item"><span id="unreviewedLabel">Waiting review</span><strong id="unreviewedCount">0</strong></div>
         </div>
       </div>
 
@@ -174,6 +174,13 @@
           <label>Date
             <input id="spendDate" type="date" required />
           </label>
+          <label class="wide">Explain what this was for
+            <textarea id="spendExplanation" rows="2" minlength="2" maxlength="240" required placeholder="Rice and eggs for dinner"></textarea>
+          </label>
+          <label class="wide">📷 Add proof photos or video
+            <input id="proofFile" type="file" accept="image/*,video/*" multiple required />
+          </label>
+          <div id="proofPreview" class="proof-preview wide hidden"></div>
           <label>Category
             <select id="spendCategory" required>
               <option>Groceries/Food</option>
@@ -195,14 +202,9 @@
               <option selected>Other proof</option>
             </select>
           </label>
-          <label class="wide">Explain what this was for
-            <textarea id="spendExplanation" rows="2" minlength="2" maxlength="240" required placeholder="Rice and eggs for dinner"></textarea>
-          </label>
-          <label class="wide">Upload proof of what you bought / used money for
-            <input id="proofFile" type="file" accept="image/*,video/*" multiple required />
-          </label>
           <p class="muted small wide">Up to 6 photos or videos (photo max 10MB, video max 50MB). They are compressed before upload so they load fast and save storage.</p>
-          <button class="primary" type="submit">Post spending</button>
+          <p id="spendBalancePreview" class="spend-balance wide hidden"></p>
+          <button class="primary wide" type="submit">Post spending</button>
         </form>
         </div>
       </div>
@@ -265,7 +267,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=54"></script>
-  <script src="app.js?v=54" defer></script>
+  <script src="config.js?v=55"></script>
+  <script src="app.js?v=55" defer></script>
 </body>
 </html>
