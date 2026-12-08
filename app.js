@@ -393,16 +393,22 @@
     if (!('serviceWorker' in navigator)) return;
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // A new service worker took over: reload once so HTML/CSS/JS match.
-      if (hadController && !sessionStorage.getItem('fbt_sw_reloaded')) {
-        sessionStorage.setItem('fbt_sw_reloaded', '1');
-        location.reload();
-      }
+      // A new service worker took over: reload so HTML/CSS/JS match.
+      // Guard only against reload loops (30s), not against later updates
+      // in the same session.
+      if (!hadController) return;
+      const last = Number(sessionStorage.getItem('fbt_sw_reloaded_at') || 0);
+      if (Date.now() - last < 30000) return;
+      sessionStorage.setItem('fbt_sw_reloaded_at', String(Date.now()));
+      location.reload();
     });
     navigator.serviceWorker.register('sw.js')
       .then((registration) => {
         state.swRegistration = registration;
         registration.update().catch(() => null);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') registration.update().catch(() => null);
+        });
       })
       .catch(() => null);
   }
