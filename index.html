@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=51" />
+  <link rel="stylesheet" href="styles.css?v=52" />
 </head>
 <body>
   <main class="shell">
@@ -101,6 +101,7 @@
         <label>PIN
           <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,8}" required placeholder="Enter PIN" />
         </label>
+        <p id="pinError" class="pin-error hidden" role="alert"></p>
         <div class="modal-actions">
           <button type="button" id="pinCancelBtn">Cancel</button>
           <button class="primary" type="submit">Log in</button>
@@ -264,7 +265,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=51"></script>
-  <script src="app.js?v=51" defer></script>
+  <script src="config.js?v=52"></script>
+  <script src="app.js?v=52" defer></script>
 </body>
 </html>

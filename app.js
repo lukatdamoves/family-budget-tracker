@@ -300,6 +300,7 @@
     const profile = (state.profiles || []).find((p) => p.id === profileId);
     $('pinModalTitle').textContent = profile ? profile.display_name : 'Log in';
     $('loginPin').value = '';
+    $('pinError').classList.add('hidden');
     $('pinModal').classList.remove('hidden');
     navOpen('overlay', 'pinModal');
     setTimeout(() => $('loginPin').focus(), 50);
@@ -352,7 +353,11 @@
       afterLogin();
       showStatus(`Welcome, ${state.me.display_name}.`);
     } catch (err) {
-      showStatus(friendlyError(err), 'err');
+      const box = $('pinError');
+      box.textContent = friendlyError(err);
+      box.classList.remove('hidden');
+      $('loginPin').value = '';
+      $('loginPin').focus();
     }
   }
 
