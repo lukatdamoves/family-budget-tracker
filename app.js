@@ -1091,13 +1091,13 @@
     $('proofBody').innerHTML = `
       ${proofImg}
       <div class="badges proof-badges">${entryBadges(entry)}</div>
+      <p class="proof-line"><strong>Explanation:</strong> ${escapeHtml(entry.explanation || proof.explanation || '')}</p>
       <div class="detail-grid">
         <div class="detail"><span>Amount</span>${fmtPeso(entry.amount_centavos)}</div>
         <div class="detail"><span>Date</span>${escapeHtml(formatDate(entry.entry_date))}</div>
         <div class="detail"><span>Category</span>${escapeHtml(entry.category || 'Other')}</div>
         <div class="detail"><span>Proof</span>${escapeHtml(entry.proof_type || proof.proof_type || 'Proof')}</div>
       </div>
-      <p class="proof-line"><strong>Explanation:</strong> ${escapeHtml(entry.explanation || proof.explanation || '')}</p>
       <p class="proof-line muted">${entry.reviewed_at ? `Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))} · ${escapeHtml(formatDateTime(entry.reviewed_at))}` : 'Not reviewed yet'}${entry.review_note ? ` · Note: ${escapeHtml(entry.review_note)}` : ''}</p>
       <div class="replies-head">Replies${comments.length ? ` (${comments.length})` : ''}</div>
       <div class="comments">
