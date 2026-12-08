@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <main class="shell">
@@ -112,62 +112,39 @@
 
     <section id="appScreen" class="hidden">
       <div class="card hero">
-        <div class="hero-top">
-          <div>
-            <div class="label">Remaining Budget</div>
-            <div id="remainingBudget" class="amount">₱0.00</div>
-            <div id="monthLabel" class="muted"></div>
-          </div>
-          <div class="me-box">
-            <div class="label">Logged in as</div>
-            <div id="meName" class="me-name">—</div>
-          </div>
-        </div>
-        <div class="summary-grid">
-          <div class="summary-item"><span>Money Sent by Mom</span><strong id="sentTotal">₱0.00</strong></div>
-          <div class="summary-item"><span>Money Spent</span><strong id="spentTotal">₱0.00</strong></div>
-          <div class="summary-item"><span>Waiting for Review</span><strong id="unreviewedCount">0</strong></div>
-        </div>
-        <div id="exampleBanner" class="example-banner hidden">
-          Example data is loaded for testing. Clear examples before real use.
-        </div>
         <div class="month-controls">
           <button id="prevMonthBtn" type="button" aria-label="Previous month">‹</button>
           <input id="monthInput" type="month" aria-label="Choose month" />
           <button id="nextMonthBtn" type="button" aria-label="Next month">›</button>
         </div>
-        <div id="filterTabs" class="tabs" role="tablist" aria-label="Entry filters">
-          <button type="button" data-filter="all" class="active">All</button>
-          <button type="button" data-filter="not_reviewed">Not reviewed</button>
-          <button type="button" data-filter="reviewed">Reviewed</button>
-          <button type="button" data-filter="voided">Voided</button>
+        <div class="label">Remaining Budget</div>
+        <div id="remainingBudget" class="amount">₱0.00</div>
+        <div class="summary-grid">
+          <div class="summary-item"><span>Money sent</span><strong id="sentTotal">₱0.00</strong></div>
+          <div class="summary-item"><span>Money spent</span><strong id="spentTotal">₱0.00</strong></div>
+          <div class="summary-item"><span>Waiting review</span><strong id="unreviewedCount">0</strong></div>
+        </div>
+        <div id="exampleBanner" class="example-banner hidden">
+          <span>Example data is loaded for testing. Clear examples before real use.</span>
+          <button id="bannerClearBtn" class="small-btn hidden" type="button">Clear examples</button>
         </div>
       </div>
 
-      <div class="grid-two">
-        <section class="card" id="tipsCard">
-          <h2>Budget Tips</h2>
-          <div id="tipsList" class="tips"></div>
-          <p class="muted small">Tips are computed from totals and simple rules — no AI analyzer.</p>
-        </section>
+      <section class="tips-strip-wrap" aria-label="Budget tips">
+        <div class="tips-strip-head">
+          <span class="tips-strip-title">💡 Budget Tips</span>
+          <button id="tipsSeeAllBtn" class="ghost small-btn" type="button">See all</button>
+        </div>
+        <div id="tipsStrip" class="tips-strip"></div>
+      </section>
 
-        <section class="card">
-          <h2>This Month Summary</h2>
-          <div class="summary-columns">
-            <div>
-              <h3>By person</h3>
-              <div id="personSummary" class="mini-list"></div>
-            </div>
-            <div>
-              <h3>By category</h3>
-              <div id="categorySummary" class="mini-list"></div>
-            </div>
-          </div>
-        </section>
+      <div class="action-row">
+        <button id="addMoneyToggle" class="primary hidden" type="button">＋ Add money</button>
+        <button id="spendToggle" class="primary hidden" type="button">＋ Post spending</button>
       </div>
 
       <section id="adminTools" class="card hidden">
-        <h2>Mom / James tools</h2>
+        <h2>Add money</h2>
         <form id="addMoneyForm" class="form-grid">
           <label>Amount sent (₱)
             <input id="moneyAmount" type="number" min="0.01" step="0.01" required placeholder="500.00" />
@@ -227,13 +204,33 @@
         </form>
       </section>
 
-      <section class="card">
+      <section class="card entries-card">
         <div class="section-head">
           <h2>Spending</h2>
           <button id="refreshBtn" class="ghost" type="button">Refresh</button>
         </div>
+        <div id="filterTabs" class="tabs" role="tablist" aria-label="Entry filters">
+          <button type="button" data-filter="all" class="active">All</button>
+          <button type="button" data-filter="not_reviewed">Not reviewed</button>
+          <button type="button" data-filter="reviewed">Reviewed</button>
+          <button type="button" data-filter="voided">Voided</button>
+        </div>
         <div id="entriesList" class="entries"></div>
       </section>
+
+      <details class="card compact">
+        <summary>This month summary</summary>
+        <div class="summary-columns">
+          <div>
+            <h3>By person</h3>
+            <div id="personSummary" class="mini-list"></div>
+          </div>
+          <div>
+            <h3>By category</h3>
+            <div id="categorySummary" class="mini-list"></div>
+          </div>
+        </div>
+      </details>
 
       <details class="card compact">
         <summary>Change PIN</summary>
@@ -254,6 +251,17 @@
     </section>
   </main>
 
+  <div id="tipsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tipsTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="tipsTitle">💡 Budget Tips</h2>
+        <button id="closeTipsBtn" class="ghost" type="button">Close</button>
+      </div>
+      <div id="tipsFullList" class="tips"></div>
+      <p class="muted small">Tips are computed from totals and simple rules — no AI analyzer.</p>
+    </div>
+  </div>
+
   <div id="proofOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="proofTitle">
     <div class="sheet">
       <div class="sheet-head">
@@ -264,7 +272,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=7"></script>
-  <script src="app.js?v=7" defer></script>
+  <script src="config.js?v=8"></script>
+  <script src="app.js?v=8" defer></script>
 </body>
 </html>

@@ -31,6 +31,8 @@
     filter: 'all',
     selectedLoginProfile: '',
     openEntryId: null,
+    openPanel: null,
+    currentTips: [],
     proofCache: {},
     swRegistration: null
   };
@@ -231,6 +233,7 @@
     $('addSpendingForm').addEventListener('submit', handleAddSpending);
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
     $('clearExamplesBtn').addEventListener('click', handleClearExamples);
+    $('bannerClearBtn').addEventListener('click', handleClearExamples);
     $('changePinForm').addEventListener('submit', handleChangePin);
     $('installBtn').addEventListener('click', handleInstallClick);
     $('gateInstallBtn').addEventListener('click', handleInstallClick);
@@ -238,9 +241,15 @@
     $('closeHelpBtn').addEventListener('click', () => $('helpOverlay').classList.add('hidden'));
     $('helpOverlay').addEventListener('click', (e) => { if (e.target === $('helpOverlay')) $('helpOverlay').classList.add('hidden'); });
     $('notifBtn').addEventListener('click', handleNotifClick);
+    $('addMoneyToggle').addEventListener('click', () => togglePanel('money'));
+    $('spendToggle').addEventListener('click', () => togglePanel('spend'));
+    $('tipsSeeAllBtn').addEventListener('click', openTipsSheet);
+    $('tipsStrip').addEventListener('click', openTipsSheet);
+    $('closeTipsBtn').addEventListener('click', () => $('tipsOverlay').classList.add('hidden'));
+    $('tipsOverlay').addEventListener('click', (e) => { if (e.target === $('tipsOverlay')) $('tipsOverlay').classList.add('hidden'); });
     $('closeProofBtn').addEventListener('click', closeProof);
     $('proofOverlay').addEventListener('click', (e) => { if (e.target === $('proofOverlay')) closeProof(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); $('helpOverlay').classList.add('hidden'); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); $('helpOverlay').classList.add('hidden'); $('tipsOverlay').classList.add('hidden'); } });
   }
 
   function setMonth(monthStr) {
@@ -489,7 +498,11 @@
       return;
     }
     btn.classList.remove('hidden');
-    setNotifStatus('Get notified when Mom replies or money is added.');
+    setNotifStatus(isParentId(state.me?.id)
+      ? 'Get notified when Mau or Maku posts new spending.'
+      : state.me?.role === 'admin'
+        ? 'Get notified about replies, money added, and new spending.'
+        : 'Get notified when Mom or Dad replies or money is added.');
   }
 
   async function subscribeToPush() {
@@ -745,19 +758,35 @@
     };
   }
 
+  function togglePanel(panel) {
+    state.openPanel = state.openPanel === panel ? null : panel;
+    renderApp();
+    if (state.openPanel) {
+      const el = panel === 'money' ? $('adminTools') : $('spendingTools');
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function actorLabel(id) {
+    return state.me && id === state.me.id ? 'you' : profileName(id);
+  }
+
   function renderApp() {
     if (!state.me) return;
     const data = computeMonthData();
-    $('meName').textContent = state.me.display_name;
     $('remainingBudget').textContent = fmtPeso(data.remaining);
-    $('monthLabel').textContent = monthLabel(data.month);
     $('sentTotal').textContent = '+' + fmtPeso(data.sentCum);
     $('spentTotal').textContent = '-' + fmtPeso(data.spentCum);
     $('unreviewedCount').textContent = String(data.unreviewed);
     $('exampleBanner').classList.toggle('hidden', !data.hasExamples);
+    $('bannerClearBtn').classList.toggle('hidden', !isMomOrJames());
     $('monthInput').value = state.selectedMonth;
-    $('adminTools').classList.toggle('hidden', !isMomOrJames());
-    $('spendingTools').classList.toggle('hidden', !canSpend());
+    $('addMoneyToggle').classList.toggle('hidden', !isMomOrJames());
+    $('spendToggle').classList.toggle('hidden', !canSpend());
+    $('addMoneyToggle').textContent = state.openPanel === 'money' ? 'Close' : '＋ Add money';
+    $('spendToggle').textContent = state.openPanel === 'spend' ? 'Close' : '＋ Post spending';
+    $('adminTools').classList.toggle('hidden', !(isMomOrJames() && state.openPanel === 'money'));
+    $('spendingTools').classList.toggle('hidden', !(canSpend() && state.openPanel === 'spend'));
     renderSummaries(data);
     renderTips(data);
     renderEntries(data);
@@ -792,8 +821,8 @@
     const badges = [];
     if (entry.is_example) badges.push('<span class="badge example">Example</span>');
     if (entry.kind === 'spent') {
-      if (entry.voided_at) badges.push(`<span class="badge voided">Voided by ${escapeHtml(profileName(entry.voided_by))}</span>`);
-      else if (entry.reviewed_at) badges.push(`<span class="badge reviewed">Reviewed by ${escapeHtml(profileName(entry.reviewed_by))}</span>`);
+      if (entry.voided_at) badges.push(`<span class="badge voided">Voided by ${escapeHtml(actorLabel(entry.voided_by))}</span>`);
+      else if (entry.reviewed_at) badges.push(`<span class="badge reviewed">Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))}</span>`);
       else badges.push('<span class="badge pending">Not reviewed yet</span>');
       const count = commentsFor(entry.id).length;
       if (count) badges.push(`<span class="badge">${count} repl${count === 1 ? 'y' : 'ies'}</span>`);
@@ -818,7 +847,7 @@
           ? `<button type="button" class="small-btn" data-void-money="${e.id}" data-void="${e.voided_at ? '0' : '1'}">${e.voided_at ? 'Unvoid' : 'Void'}</button>`
           : '';
         return `<article class="entry sent ${e.voided_at ? 'voided' : ''}">
-          <div class="entry-main"><div><div class="entry-title">Money sent by ${escapeHtml(profileName(e.actor_id))}</div>
+          <div class="entry-main"><div><div class="entry-title">${state.me && e.actor_id === state.me.id ? 'You sent money' : `Money sent by ${escapeHtml(profileName(e.actor_id))}`}</div>
           <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))}${e.explanation ? ' · ' + escapeHtml(e.explanation) : ''}</div></div>
           <div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div>
           <div class="badges">${entryBadges(e)}${voidBtn}</div></article>`;
@@ -883,7 +912,7 @@
         <div class="detail"><span>Category</span>${escapeHtml(entry.category || 'Other')}</div>
         <div class="detail"><span>Proof type</span>${escapeHtml(entry.proof_type || proof.proof_type || 'Proof')}</div>
         <div class="detail"><span>Explanation</span>${escapeHtml(entry.explanation || proof.explanation || '')}</div>
-        <div class="detail"><span>Review</span>${entry.voided_at ? `Voided by ${escapeHtml(profileName(entry.voided_by))} · ${escapeHtml(formatDateTime(entry.voided_at))}` : entry.reviewed_at ? `Reviewed by ${escapeHtml(profileName(entry.reviewed_by))} · ${escapeHtml(formatDateTime(entry.reviewed_at))}` : 'Not reviewed yet'}</div>
+        <div class="detail"><span>Review</span>${entry.voided_at ? `Voided by ${escapeHtml(actorLabel(entry.voided_by))} · ${escapeHtml(formatDateTime(entry.voided_at))}` : entry.reviewed_at ? `Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))} · ${escapeHtml(formatDateTime(entry.reviewed_at))}` : 'Not reviewed yet'}</div>
       </div>
       ${entry.review_note ? `<p><strong>Review note:</strong> ${escapeHtml(entry.review_note)}</p>` : ''}
       ${entry.void_note ? `<p><strong>Void note:</strong> ${escapeHtml(entry.void_note)}</p>` : ''}
@@ -995,6 +1024,7 @@
       });
       $('addMoneyForm').reset();
       $('moneyDate').value = todayISO();
+      state.openPanel = null;
       await loadState();
       showStatus('Money added to the budget.');
     } catch (err) { showStatus(friendlyError(err), 'err'); }
@@ -1030,6 +1060,7 @@
       $('spendDate').value = todayISO();
       $('spendCategory').value = 'Other';
       $('proofType').value = 'Other proof';
+      state.openPanel = null;
       await loadState();
       showStatus('Spending posted. Mom or Dad can review the proof.');
     } catch (err) {
@@ -1198,7 +1229,7 @@
     try {
       const result = await rpc('fbt_load_examples', { p_token: state.token, p_examples: buildExamples() });
       await loadState();
-      showStatus(`Loaded ${result.count || 8} example entries. Mom can practice review, replies, and void.`);
+      showStatus(`Loaded ${result.count || 8} example entries. Mom and Dad can practice review, replies, and void.`);
     } catch (err) { showStatus(friendlyError(err), 'err'); }
   }
 
@@ -1273,7 +1304,7 @@
     }
 
     if (isCurrent && remaining < 0) {
-      tips.push({ text: `The budget is over by ${fmtPesoShort(Math.abs(remaining))}. Pause non-essential spending and ask Mom before buying.`, level: 'warn', priority: 110 });
+      tips.push({ text: `The budget is over by ${fmtPesoShort(Math.abs(remaining))}. Pause non-essential spending${isFamilyView ? '' : ' and ask Mom or Dad before buying'}.`, level: 'warn', priority: 110 });
     } else if (isCurrent && avgDaily > 0 && daysLasts < daysRemainingIncl) {
       tips.push({ text: `At the current pace, the budget lasts about ${Math.max(0, Math.floor(daysLasts))} days. Safe spend: ${fmtPesoShort(safeDaily)}/day until month-end.`, level: 'warn', priority: 100 });
     } else if (isCurrent && remaining >= 0) {
@@ -1341,7 +1372,7 @@
       const pct = beforeRemaining > 0 ? Math.round((biggest.amount_centavos / beforeRemaining) * 100) : 100;
       if (pct > 25 || (med > 0 && biggest.amount_centavos > med * 3)) {
         tips.push({
-          text: `${scopeLabel}One ${fmtPesoShort(biggest.amount_centavos)} purchase used about ${pct}% of the remaining budget. Ask Mom first for big buys.`,
+          text: `${scopeLabel}One ${fmtPesoShort(biggest.amount_centavos)} purchase used about ${pct}% of the remaining budget.${isFamilyView ? ' Check big buys first.' : ' Ask Mom or Dad first for big buys.'}`,
           level: 'warn', priority: 60
         });
       }
@@ -1374,7 +1405,7 @@
       bigBuyTips(spentEntries, '');
       monthOverMonthTips(spentEntries, '');
       if (data.unreviewed >= 3) {
-        tips.push({ text: `${data.unreviewed} entries are waiting for Mom review.`, level: 'warn', priority: 40 });
+        tips.push({ text: `${data.unreviewed} entries are waiting for your review.`, level: 'warn', priority: 40 });
       }
     } else {
       const own = spentEntries.filter((e) => e.actor_id === state.me.id);
@@ -1395,16 +1426,27 @@
         bigBuyTips(own, 'Your ');
         monthOverMonthTips(own, 'Your ');
         const ownUnreviewed = own.filter((e) => !e.reviewed_at).length;
-        if (ownUnreviewed >= 2) tips.push({ text: `You have ${ownUnreviewed} entries waiting for Mom review.`, level: 'warn', priority: 40 });
+        if (ownUnreviewed >= 2) tips.push({ text: `You have ${ownUnreviewed} entries waiting for Mom or Dad review.`, level: 'warn', priority: 40 });
       }
     }
 
-    return tips.sort((a, b) => b.priority - a.priority).slice(0, 3);
+    return tips.sort((a, b) => b.priority - a.priority);
+  }
+
+  function tipIcon(level) {
+    return level === 'warn' ? '⚠️' : level === 'good' ? '✅' : '💡';
   }
 
   function renderTips(data) {
     const tips = computeTips(data);
-    $('tipsList').innerHTML = tips.map((t) => `<div class="tip ${t.level || ''}">${escapeHtml(t.text)}</div>`).join('');
+    state.currentTips = tips;
+    const strip = tips.slice(0, 3).map((t) => `<button type="button" class="tip-card ${t.level || ''}"><span class="tip-icon">${tipIcon(t.level)}</span><span class="tip-text">${escapeHtml(t.text)}</span></button>`).join('');
+    $('tipsStrip').innerHTML = strip + `<button type="button" class="tip-card see-all"><span class="tip-icon">💡</span><span class="tip-text">See all ${tips.length} tip${tips.length === 1 ? '' : 's'} ›</span></button>`;
+    $('tipsFullList').innerHTML = tips.map((t) => `<div class="tip ${t.level || ''}">${tipIcon(t.level)} ${escapeHtml(t.text)}</div>`).join('');
+  }
+
+  function openTipsSheet() {
+    $('tipsOverlay').classList.remove('hidden');
   }
 
   document.addEventListener('DOMContentLoaded', init);
