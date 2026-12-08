@@ -368,6 +368,7 @@
     closeProof();
     closeOverlayById('helpOverlay');
     closeOverlayById('tipsOverlay');
+    closeOverlayById('plusMenu');
     collapsePanel();
     updateNotifUI();
     showScreen('login');
