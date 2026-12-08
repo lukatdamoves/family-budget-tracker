@@ -1207,7 +1207,7 @@
         return `<article class="entry sent">
           <div class="entry-main"><div><div class="entry-title">${state.me && e.actor_id === state.me.id ? 'You sent money' : `Money sent by ${escapeHtml(profileName(e.actor_id))}`}</div>
           <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))}${e.explanation ? ' · ' + escapeHtml(e.explanation) : ''}</div></div>
-          <div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div></article>`;
+          <div class="entry-side"><div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div></div></article>`;
       }
       const replyCount = commentsFor(e.id).length;
       return `<button type="button" class="entry${e.reviewed_at ? ' reviewed' : ''}" data-entry="${e.id}">
