@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <main class="shell">
@@ -78,8 +78,8 @@
         <p>Family Budget Tracker keeps the family budget in one place. Mom and Dad send money, Mau and Maku post proof for every spend, and everyone sees the same balance.</p>
         <h4>How it works</h4>
         <ol>
-          <li>Mom or Dad taps <strong>Add money</strong> when budget money is sent. The balance goes up.</li>
-          <li>Mau or Maku posts spending with the amount, category, a short explanation, and proof — a receipt, item photo, payment screenshot, or fare ticket. The amount deducts right away and shows <strong>Not reviewed yet</strong>.</li>
+          <li>Mom or Dad taps the <strong>+</strong> button beside the remaining budget and adds money when budget money is sent. The balance goes up.</li>
+          <li>Mau or Maku taps <strong>+</strong> and posts spending with the amount, category, a short explanation, and proof — a receipt, item photo, payment screenshot, or fare ticket. The amount deducts right away and shows <strong>Not reviewed yet</strong>.</li>
           <li>Mom or Dad opens the entry, checks the proof, and replies — tap a quick reply or type. <strong>Reply + mark reviewed</strong> also marks it checked. <strong>Void</strong> cancels a wrong entry and returns the amount.</li>
           <li>Use the filters (All / Not reviewed / Reviewed / Voided) and month picker to see spending per month. <strong>Budget Tips</strong> are simple rule-based reminders from the totals.</li>
         </ol>
@@ -150,8 +150,12 @@
         </div>
       </div>
 
-      <section id="adminTools" class="card hidden">
-        <h2>Add money</h2>
+      <div id="moneyModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="moneyModalTitle">
+        <div class="modal-card form-card">
+          <div class="sheet-head">
+            <h3 id="moneyModalTitle">Add money</h3>
+            <button id="moneyCloseBtn" class="ghost" type="button">Close</button>
+          </div>
         <form id="addMoneyForm" class="form-grid">
           <label>Amount sent (₱)
             <input id="moneyAmount" type="number" min="0.01" step="0.01" required placeholder="500.00" />
@@ -168,10 +172,15 @@
           <button id="loadExamplesBtn" type="button">Load example data</button>
           <button id="clearExamplesBtn" type="button" class="danger-outline">Clear example data</button>
         </div>
-      </section>
+        </div>
+      </div>
 
-      <section id="spendingTools" class="card hidden">
-        <h2>Add spending</h2>
+      <div id="spendModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="spendModalTitle">
+        <div class="sheet">
+          <div class="sheet-head">
+            <h2 id="spendModalTitle">Post spending</h2>
+            <button id="spendCloseBtn" class="ghost" type="button">Close</button>
+          </div>
         <form id="addSpendingForm" class="form-grid">
           <label>Amount (₱)
             <input id="spendAmount" type="number" min="0.01" step="0.01" required placeholder="150.00" />
@@ -209,7 +218,8 @@
           <p class="muted small wide">Proof can be a receipt, item photo, payment screenshot, ticket/fare, or other proof. Photos are compressed before upload.</p>
           <button class="primary" type="submit">Post spending</button>
         </form>
-      </section>
+        </div>
+      </div>
 
       <section class="card entries-card">
         <div class="section-head">
@@ -287,7 +297,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=13"></script>
-  <script src="app.js?v=13" defer></script>
+  <script src="config.js?v=14"></script>
+  <script src="app.js?v=14" defer></script>
 </body>
 </html>

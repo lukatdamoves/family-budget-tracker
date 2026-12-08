@@ -246,6 +246,10 @@
     $('plusBtn').addEventListener('click', handlePlusClick);
     $('plusMoneyBtn').addEventListener('click', () => { closeOverlayById('plusMenu'); togglePanel('money'); });
     $('plusSpendBtn').addEventListener('click', () => { closeOverlayById('plusMenu'); togglePanel('spend'); });
+    $('moneyCloseBtn').addEventListener('click', collapsePanel);
+    $('spendCloseBtn').addEventListener('click', collapsePanel);
+    $('moneyModal').addEventListener('click', (e) => { if (e.target === $('moneyModal')) collapsePanel(); });
+    $('spendModal').addEventListener('click', (e) => { if (e.target === $('spendModal')) collapsePanel(); });
     document.addEventListener('click', (e) => {
       if (!$('plusMenu').classList.contains('hidden') && !e.target.closest('.plus-wrap')) closeOverlayById('plusMenu');
     });
@@ -885,8 +889,9 @@
   }
 
   function hideNavTarget(top) {
-    if (top.kind === 'panel') {
+    if (top.id === 'moneyModal' || top.id === 'spendModal') {
       state.openPanel = null;
+      $(top.id).classList.add('hidden');
       renderApp();
       return;
     }
@@ -927,9 +932,17 @@
     if (!navSyncClosed('overlay', id)) $(id).classList.add('hidden');
   }
 
+  function panelModalId(panel) {
+    return panel === 'money' ? 'moneyModal' : 'spendModal';
+  }
+
   function collapsePanel() {
     if (!state.openPanel) return;
-    if (!navSyncClosed('panel', state.openPanel)) state.openPanel = null;
+    const id = panelModalId(state.openPanel);
+    if (!navSyncClosed('overlay', id)) {
+      state.openPanel = null;
+      $(id).classList.add('hidden');
+    }
   }
 
   function handlePlusClick() {
@@ -959,10 +972,10 @@
       return;
     }
     state.openPanel = panel;
-    navOpen('panel', panel);
+    $(panelModalId(panel)).classList.remove('hidden');
+    navOpen('overlay', panelModalId(panel));
     renderApp();
-    const el = panel === 'money' ? $('adminTools') : $('spendingTools');
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $(panel === 'money' ? 'moneyAmount' : 'spendAmount').focus(), 60);
   }
 
   function actorLabel(id) {
@@ -983,8 +996,7 @@
     $('plusBtn').setAttribute('aria-label', isMomOrJames() && canSpend() ? 'Add' : isMomOrJames() ? 'Add money' : 'Post spending');
     $('plusMoneyBtn').classList.toggle('hidden', !isMomOrJames());
     $('plusSpendBtn').classList.toggle('hidden', !canSpend());
-    $('adminTools').classList.toggle('hidden', !(isMomOrJames() && state.openPanel === 'money'));
-    $('spendingTools').classList.toggle('hidden', !(canSpend() && state.openPanel === 'spend'));
+
     renderSummaries(data);
     renderTips(data);
     renderEntries(data);
