@@ -28,7 +28,7 @@ body {
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 .hidden { display: none !important; }
-.shell { width: min(820px, 100%); margin: 0 auto; padding: 10px 12px calc(8px + env(safe-area-inset-bottom)); height: 100dvh; display: flex; flex-direction: column; }
+.shell { width: min(820px, 100%); margin: 0 auto; padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px)); height: 100dvh; display: flex; flex-direction: column; }
 #appScreen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #appScreen .hero { flex: none; margin-top: 2px; }
 #appScreen .entries-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -108,7 +108,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .hero-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .label { color: var(--muted); font-size: .82rem; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
 .amount { font-size: clamp(1.8rem, 8.5vw, 2.4rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; margin: 0; }
-.hero-label { margin: 2px 0 4px; }
+.hero-label { margin: 0 0 3px; line-height: 1.15; }
 .me-box { text-align: right; }
 .me-name { font-size: 1.15rem; font-weight: 800; margin-top: 4px; }
 .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
@@ -116,7 +116,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .summary-item span { display: block; color: var(--muted); font-size: .8rem; font-weight: 700; }
 .summary-item strong { display: block; margin-top: 3px; font-size: 1rem; white-space: nowrap; }
 .example-banner { background: var(--purple-bg); border: 1px solid #c9d5ff; border-radius: 12px; padding: 10px 12px; font-weight: 700; display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
-.month-controls { display: grid; grid-template-columns: 34px 1fr 34px 34px; gap: 6px; margin: 2px 0 8px; }
+.month-controls { display: grid; grid-template-columns: 34px 1fr 34px 34px; gap: 6px; margin: 2px 0 6px; }
 .month-controls button { font-size: 1.05rem; padding: 3px 0; height: 34px; min-height: 34px; }
 .month-controls input { text-align: center; font-weight: 750; height: 34px; min-height: 34px; padding: 4px 10px; font-size: .88rem; }
 .month-controls .summary-btn { display: flex; align-items: center; justify-content: center; color: var(--blue); background: #f2f7ff; border: 1px solid #d7e6fb; border-radius: 10px; padding: 0; }
@@ -257,9 +257,9 @@ body.tour-lock { overflow: hidden; }
 
 summary { cursor: pointer; font-weight: 800; }
 /* Compact layout: tips strip + action row */
-.hero { padding: 14px; }
-.hero .summary-grid { margin: 12px 0 0; }
-.tips-strip-wrap { margin: 4px 0 6px; }
+.hero { padding: 12px 14px; }
+.hero .summary-grid { margin: 10px 0 0; }
+.tips-strip-wrap { margin: 4px 0 0; }
 .tips-strip-head { display: flex; justify-content: space-between; align-items: center; margin: 2px 2px 6px; }
 .tips-strip-title { font-weight: 800; font-size: .98rem; }
 .tips-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -269,7 +269,7 @@ summary { cursor: pointer; font-weight: 800; }
 .tip-card.good { background: var(--green-bg); border-color: #bfe6cf; }
 .tip-card.see-all { flex-basis: 46%; align-items: center; justify-content: center; font-weight: 800; color: var(--blue); }
 .tip-icon { font-size: 1.05rem; line-height: 1.2; flex: none; }
-.tip-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .9rem; line-height: 1.35; font-weight: 600; }
+.tip-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .9rem; line-height: 1.35; font-weight: 600; }
 .amount-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .amount-main { min-width: 0; }
 .plus-wrap { position: relative; flex: none; }
@@ -338,7 +338,7 @@ input, select, textarea { font-size: 16px; }
   .me-box { text-align: left; }
   .profile-grid { grid-template-columns: 1fr; }
   .sheet { border-radius: 18px 18px 0 0; }
-  .shell { padding: 10px 12px calc(8px + env(safe-area-inset-bottom)); }
+  .shell { padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px)); }
   h1 { font-size: 1.2rem; }
   .card { border-radius: 18px; padding: 14px; }
   .modal-card { border-radius: 22px; }
