@@ -697,16 +697,23 @@
     $('tourText').textContent = step.text;
     $('tourBackBtn').classList.toggle('hidden', tourIndex === 0);
     $('tourNextBtn').textContent = tourIndex === tourSteps.length - 1 ? 'Done' : 'Next';
-    // Instant scroll (page is scroll-locked), then measure after layout settles
-    // so the ring lands exactly on the target.
-    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // Only scroll when the target is off-screen (proof-sheet steps). The
+    // main screen fits the viewport, and scrollIntoView there can shift
+    // the locked page and leave the ring misaligned.
+    const r0 = el.getBoundingClientRect();
+    if (r0.top < 0 || r0.bottom > window.innerHeight) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => positionTour(el)));
+    const idx = tourIndex;
+    setTimeout(() => { if (tourIndex === idx) positionTour(el); }, 300);
   }
 
   function positionTour(el) {
     if ($('tourOverlay').classList.contains('hidden')) return;
     const r = el.getBoundingClientRect();
     const ring = $('tourRing');
+    if (!ring.dataset.placed) { ring.style.transition = 'none'; ring.dataset.placed = '1'; requestAnimationFrame(() => { ring.style.transition = ''; }); }
     const pad = 6;
     ring.style.left = `${r.left - pad}px`;
     ring.style.top = `${r.top - pad}px`;

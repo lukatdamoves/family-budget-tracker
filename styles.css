@@ -208,6 +208,8 @@ body.tour-lock { overflow: hidden; }
 .notif-bell { font-size: 2rem; line-height: 1; margin-bottom: 6px; }
 .notif-card p { margin: 0 0 12px; line-height: 1.45; }
 .notif-card .modal-actions button { min-height: 46px; }
+#loginForm { grid-template-columns: 1fr; }
+#loginForm .modal-actions { grid-column: 1 / -1; }
 .pin-error { grid-column: 1 / -1; margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--red-bg); color: var(--red); font-weight: 700; font-size: .9rem; text-align: center; }
 .modal-actions { display: flex; gap: 10px; }
 .modal-actions button { flex: 1; }
