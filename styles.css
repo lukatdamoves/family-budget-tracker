@@ -161,9 +161,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   position: fixed; inset: 0; background: rgba(15, 23, 42, .55);
   display: flex; align-items: flex-end; justify-content: center; z-index: 20;
 }
-.tour-overlay { position: fixed; inset: 0; z-index: 40; }
+body.tour-lock { overflow: hidden; }
+.tour-overlay { position: fixed; inset: 0; z-index: 40; touch-action: none; overscroll-behavior: none; }
 .tour-ring { position: fixed; border: 3px solid var(--blue); border-radius: 16px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55); pointer-events: none; transition: all .3s ease; }
-.tour-card { position: fixed; left: 16px; right: 16px; max-width: 520px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 16px; box-shadow: var(--shadow); animation: popIn .2s ease both; }
+.tour-card { position: fixed; left: 16px; right: 16px; max-width: 520px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 16px; box-shadow: var(--shadow); animation: popIn .2s ease both; touch-action: auto; }
 .tour-step { color: var(--muted); font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 .tour-card h3 { margin: 4px 0 6px; font-size: 1.15rem; }
 .tour-card p { margin: 0; line-height: 1.45; }

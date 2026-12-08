@@ -238,6 +238,7 @@
     });
     $('tourBackBtn').addEventListener('click', () => { if (tourIndex > 0) { tourIndex -= 1; showTourStep(); } });
     $('tourSkipBtn').addEventListener('click', endTour);
+    window.addEventListener('resize', repositionTour);
     $('notifEnableBtn').addEventListener('click', handleNotifClick);
     $('notifLaterBtn').addEventListener('click', dismissNotifModal);
     $('plusBtn').addEventListener('click', handlePlusClick);
@@ -613,7 +614,7 @@
       { sel: '.amount-row', title: 'Remaining budget', text: 'This is the family money left. Under it: money sent, money spent, and how many entries are waiting for review.' },
       { sel: '#plusBtn', title: 'The + button', text: both ? 'Tap + to add money or post spending.' : parent ? 'Tap + whenever you send budget money. The balance goes up right away.' : 'Tap + to post spending. Add the amount, category, a short explanation, and a proof photo.' },
       { sel: '.entries-card', title: 'Spending list', text: 'Every entry is here. Scroll inside the list, and tap an entry to open it.' },
-      { sel: '.entries-card', title: 'Opening an entry', text: parent ? 'Opening an entry shows the proof and marks it Reviewed automatically. Reply with a quick reply or type, then tap Send or press Enter.' : 'Tap your entry to see the proof and replies from Mom or Dad. A “New reply” badge means they answered.' },
+      { sel: ['.entries-card .entry', '.entries-card'], title: 'Opening an entry', text: parent ? 'Opening an entry shows the proof and marks it Reviewed automatically. Reply with a quick reply or type, then tap Send or press Enter.' : 'Tap your entry to see the proof and replies from Mom or Dad. A “New reply” badge means they answered.' },
       { sel: '.tips-strip-wrap', title: 'Budget Tips', text: 'Swipe these tips sideways. Tap one to see all the tips for this month.' },
       { sel: '#liveBadge', title: 'Live updates', text: 'Live means new money, spending, and replies appear by themselves — no refreshing. Keep notifications on so you never miss one.' },
       { sel: '#helpBtn', title: 'Help', text: 'Tap Help anytime to watch this tour again. That’s everything!' }
@@ -624,6 +625,7 @@
     if (!state.me) return;
     tourSteps = buildTourSteps();
     tourIndex = 0;
+    document.body.classList.add('tour-lock');
     $('tourOverlay').classList.remove('hidden');
     navOpen('overlay', 'tourOverlay');
     showTourStep();
@@ -632,29 +634,42 @@
   function endTour() {
     if (state.me) localStorage.setItem(tourDoneKey(), '1');
     state.tourPending = false;
+    document.body.classList.remove('tour-lock');
     closeOverlayById('tourOverlay');
+  }
+
+  function tourTarget(step) {
+    const sels = Array.isArray(step.sel) ? step.sel : [step.sel];
+    for (const sel of sels) {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    return null;
   }
 
   function showTourStep() {
     const step = tourSteps[tourIndex];
     if (!step) { endTour(); return; }
-    const el = document.querySelector(step.sel);
+    const el = tourTarget(step);
     if (!el) {
       tourIndex += 1;
       if (tourIndex < tourSteps.length) showTourStep();
       else endTour();
       return;
     }
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     $('tourStep').textContent = `${tourIndex + 1} of ${tourSteps.length}`;
     $('tourTitle').textContent = step.title;
     $('tourText').textContent = step.text;
     $('tourBackBtn').classList.toggle('hidden', tourIndex === 0);
     $('tourNextBtn').textContent = tourIndex === tourSteps.length - 1 ? 'Done' : 'Next';
-    setTimeout(() => positionTour(el), 380);
+    // Instant scroll (page is scroll-locked), then measure after layout settles
+    // so the ring lands exactly on the target.
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    requestAnimationFrame(() => requestAnimationFrame(() => positionTour(el)));
   }
 
   function positionTour(el) {
+    if ($('tourOverlay').classList.contains('hidden')) return;
     const r = el.getBoundingClientRect();
     const ring = $('tourRing');
     const pad = 6;
@@ -663,10 +678,19 @@
     ring.style.width = `${r.width + pad * 2}px`;
     ring.style.height = `${r.height + pad * 2}px`;
     const card = $('tourCard');
-    const cardH = 200;
+    const cardH = card.offsetHeight || 200;
     let top = r.bottom + 14;
-    if (top + cardH > window.innerHeight) top = Math.max(12, r.top - cardH - 14);
+    if (top + cardH > window.innerHeight - 12) top = r.top - cardH - 14;
+    top = Math.max(12, Math.min(top, window.innerHeight - cardH - 12));
     card.style.top = `${top}px`;
+  }
+
+  function repositionTour() {
+    if ($('tourOverlay').classList.contains('hidden')) return;
+    const step = tourSteps[tourIndex];
+    if (!step) return;
+    const el = tourTarget(step);
+    if (el) positionTour(el);
   }
 
   function profileIdsExceptMe() {
@@ -992,7 +1016,10 @@
       state.notifDismissed = true;
       if (state.tourPending) setTimeout(maybeStartTour, 350);
     }
-    if (top.id === 'tourOverlay' && state.me) localStorage.setItem(tourDoneKey(), '1');
+    if (top.id === 'tourOverlay') {
+      if (state.me) localStorage.setItem(tourDoneKey(), '1');
+      document.body.classList.remove('tour-lock');
+    }
     $(top.id).classList.add('hidden');
     if (top.id === 'plusMenu') renderApp();
   }
@@ -1085,6 +1112,7 @@
 
     renderSummaries(data);
     renderTips(data);
+    repositionTour();
     renderEntries(data);
     $('summaryTitle').textContent = `${monthLabel(data.month)} summary`;
   }
