@@ -32,6 +32,7 @@
     selectedLoginProfile: '',
     openEntryId: null,
     openPanel: null,
+    notifDismissed: false,
     currentTips: [],
     proofCache: {},
     swRegistration: null
@@ -240,7 +241,8 @@
     $('helpBtn').addEventListener('click', () => $('helpOverlay').classList.remove('hidden'));
     $('closeHelpBtn').addEventListener('click', () => $('helpOverlay').classList.add('hidden'));
     $('helpOverlay').addEventListener('click', (e) => { if (e.target === $('helpOverlay')) $('helpOverlay').classList.add('hidden'); });
-    $('notifBtn').addEventListener('click', handleNotifClick);
+    $('notifEnableBtn').addEventListener('click', handleNotifClick);
+    $('notifLaterBtn').addEventListener('click', dismissNotifModal);
     $('addMoneyToggle').addEventListener('click', () => togglePanel('money'));
     $('spendToggle').addEventListener('click', () => togglePanel('spend'));
     $('tipsSeeAllBtn').addEventListener('click', openTipsSheet);
@@ -249,7 +251,7 @@
     $('tipsOverlay').addEventListener('click', (e) => { if (e.target === $('tipsOverlay')) $('tipsOverlay').classList.add('hidden'); });
     $('closeProofBtn').addEventListener('click', closeProof);
     $('proofOverlay').addEventListener('click', (e) => { if (e.target === $('proofOverlay')) closeProof(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); $('helpOverlay').classList.add('hidden'); $('tipsOverlay').classList.add('hidden'); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProof(); closePinModal(); dismissNotifModal(); $('helpOverlay').classList.add('hidden'); $('tipsOverlay').classList.add('hidden'); } });
   }
 
   function setMonth(monthStr) {
@@ -448,11 +450,22 @@
     return outputArray;
   }
 
-  function setNotifStatus(message) {
-    const el = $('notifStatus');
-    if (!el) return;
-    el.textContent = message || '';
-    el.classList.toggle('hidden', !message);
+  function notifNecessaryText() {
+    if (isParentId(state.me?.id)) return 'Notifications are necessary so you know right away when Mau or Maku posts new spending.';
+    if (state.me?.role === 'admin') return 'Notifications are necessary for replies, money added, and new spending alerts.';
+    return 'Notifications are necessary so you know right away when Mom or Dad replies or money is added.';
+  }
+
+  function showNotifModal(text, canEnable) {
+    $('notifModalText').textContent = text;
+    $('notifEnableBtn').classList.toggle('hidden', !canEnable);
+    $('notifLaterBtn').textContent = canEnable ? 'Later' : 'OK';
+    $('notifModal').classList.remove('hidden');
+  }
+
+  function dismissNotifModal() {
+    state.notifDismissed = true;
+    $('notifModal').classList.add('hidden');
   }
 
   async function currentPushSubscription() {
@@ -466,54 +479,38 @@
     }
   }
 
+  // Notifications are necessary: whenever they are off, blocked, or
+  // unsupported, remind with a popup on every login / app open until
+  // they are on. "Later" only dismisses it for this session.
   async function updateNotifUI() {
-    const btn = $('notifBtn');
-    if (!btn) return;
     if (!state.me) {
-      btn.classList.add('hidden');
-      setNotifStatus('');
+      $('notifModal').classList.add('hidden');
       return;
     }
-    if (!('Notification' in window)) {
-      btn.classList.add('hidden');
-      setNotifStatus('This browser does not support notifications.');
+    if (state.notifDismissed) return;
+    if (!('Notification' in window) || !('PushManager' in window)) {
+      showNotifModal('This device cannot receive push notifications. Alerts will show while the app is open.', false);
       return;
     }
     if (Notification.permission === 'denied') {
-      btn.classList.add('hidden');
-      setNotifStatus('Notifications are blocked. Allow them in your browser site settings to get alerts.');
+      showNotifModal('Notifications are blocked. Allow them in your browser site settings, then reopen the app.', false);
       return;
     }
     if (Notification.permission === 'granted') {
       const sub = await currentPushSubscription();
       if (sub) {
-        btn.classList.add('hidden');
-        setNotifStatus('Notifications are on for this device.');
+        $('notifModal').classList.add('hidden');
       } else {
-        btn.classList.remove('hidden');
-        setNotifStatus(vapidConfigured()
-          ? 'Tap “Turn on notifications” to get alerts on this device.'
-          : 'Alerts show while the app is open. Push setup is not finished yet.');
+        showNotifModal(notifNecessaryText(), true);
       }
       return;
     }
-    btn.classList.remove('hidden');
-    setNotifStatus(isParentId(state.me?.id)
-      ? 'Get notified when Mau or Maku posts new spending.'
-      : state.me?.role === 'admin'
-        ? 'Get notified about replies, money added, and new spending.'
-        : 'Get notified when Mom or Dad replies or money is added.');
+    showNotifModal(notifNecessaryText(), true);
   }
 
   async function subscribeToPush() {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      setNotifStatus('Push is not supported here. Alerts will show while the app is open.');
-      return false;
-    }
-    if (!vapidConfigured()) {
-      setNotifStatus('Notifications allowed. Push server key is not set yet — alerts will show while the app is open.');
-      return false;
-    }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+    if (!vapidConfigured()) return false;
     const reg = state.swRegistration || await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
@@ -529,14 +526,13 @@
       p_p256dh: (json.keys && json.keys.p256dh) || '',
       p_auth: (json.keys && json.keys.auth) || ''
     });
-    setNotifStatus('Notifications are on for this device.');
     return true;
   }
 
   async function handleNotifClick() {
     try {
       if (!('Notification' in window)) {
-        setNotifStatus('This browser does not support notifications.');
+        await updateNotifUI();
         return;
       }
       const permission = await Notification.requestPermission();
@@ -544,20 +540,23 @@
         await updateNotifUI();
         return;
       }
-      await subscribeToPush();
+      const ok = await subscribeToPush();
+      if (ok) showStatus('Notifications are on for this device.');
       await updateNotifUI();
     } catch (err) {
-      setNotifStatus(`Could not turn on notifications. ${friendlyError(err)}`);
+      showStatus(`Could not turn on notifications. ${friendlyError(err)}`, 'err');
     }
   }
 
   function afterLogin() {
     startPolling();
-    updateNotifUI();
+    state.notifDismissed = false;
     // If permission was already granted, refresh the saved subscription
-    // (endpoints can rotate). Failures here never block the app.
+    // (endpoints can rotate), then show the reminder popup if still off.
     if ('Notification' in window && Notification.permission === 'granted') {
-      subscribeToPush().catch(() => null);
+      subscribeToPush().then(() => updateNotifUI()).catch(() => updateNotifUI());
+    } else {
+      setTimeout(() => updateNotifUI(), 600);
     }
   }
 

@@ -164,6 +164,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .modal { align-items: center; padding: 16px; }
 .modal-card { background: #fff; width: min(360px, 100%); border-radius: 20px; padding: 18px; }
 .modal-card h3 { margin: 0 0 12px; }
+.notif-card { text-align: center; }
+.notif-bell { font-size: 2.4rem; line-height: 1; margin-bottom: 8px; }
+.notif-card p { margin: 0 0 16px; line-height: 1.45; }
+.notif-card .modal-actions button { min-height: 50px; }
 .modal-actions { display: flex; gap: 10px; }
 .modal-actions button { flex: 1; }
 .proof-img { width: 100%; max-height: 55vh; object-fit: contain; background: #f1f5f9; border: 1px solid var(--line); border-radius: 16px; }

@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <main class="shell">
@@ -21,13 +21,11 @@
         <img class="logo" src="icon-192.png" width="44" height="44" alt="Family Budget Tracker logo" />
         <div>
           <h1>Family Budget Tracker</h1>
-          <p id="notifStatus" class="muted small hidden" role="status"></p>
         </div>
       </div>
       <div class="topbar-actions">
         <button id="helpBtn" class="ghost" type="button">Help</button>
         <button id="installBtn" class="ghost hidden" type="button">Install app</button>
-        <button id="notifBtn" class="ghost hidden" type="button">Turn on notifications</button>
         <button id="logoutBtn" class="ghost hidden" type="button">Log out</button>
       </div>
     </header>
@@ -95,6 +93,18 @@
         <h4>Examples</h4>
         <p>Example entries are practice data for testing. Mom, Dad, or James can tap <strong>Clear example data</strong> before real use.</p>
       </aside>
+    </div>
+
+    <div id="notifModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="notifModalTitle">
+      <div class="modal-card notif-card">
+        <div class="notif-bell" aria-hidden="true">🔔</div>
+        <h3 id="notifModalTitle">Turn on notifications</h3>
+        <p id="notifModalText">Notifications are necessary for this app.</p>
+        <div class="modal-actions">
+          <button id="notifLaterBtn" type="button">Later</button>
+          <button id="notifEnableBtn" class="primary" type="button">Turn on</button>
+        </div>
+      </div>
     </div>
 
     <div id="pinModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
@@ -272,7 +282,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=8"></script>
-  <script src="app.js?v=8" defer></script>
+  <script src="config.js?v=9"></script>
+  <script src="app.js?v=9" defer></script>
 </body>
 </html>
