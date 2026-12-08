@@ -1188,7 +1188,9 @@
       byPerson[e.actor_id] = (byPerson[e.actor_id] || 0) + e.amount_centavos;
       byCategory[e.category || 'Other'] = (byCategory[e.category || 'Other'] || 0) + e.amount_centavos;
     });
-    const personRows = ['mau', 'maku', 'james'].map((id) => `<div class="mini-row"><span>${escapeHtml(profileName(id))}</span><strong>${fmtPeso(byPerson[id] || 0)}</strong></div>`).join('');
+    const personRows = ['mau', 'maku', 'james'].filter((id) => byPerson[id])
+      .map((id) => `<div class="mini-row"><span>${state.me && id === state.me.id ? 'You spent' : `${escapeHtml(profileName(id))} spent`}</span><strong>${fmtPeso(byPerson[id])}</strong></div>`).join('')
+      || '<div class="empty">No spending yet.</div>';
     const sentBy = {};
     data.monthEntries.filter((e) => e.kind === 'sent' && !e.voided_at).forEach((e) => {
       sentBy[e.actor_id] = (sentBy[e.actor_id] || 0) + e.amount_centavos;
