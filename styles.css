@@ -135,7 +135,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .mini-row span { color: var(--muted); }
 .button-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.entries { display: grid; gap: 6px; flex: 1; min-height: 0; align-content: start; overflow-y: auto; padding: 2px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.entries { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; overflow-y: auto; padding: 2px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.entries .entry { flex: none; }
 .entries::-webkit-scrollbar { width: 5px; }
 .entries::-webkit-scrollbar-thumb { background: #c7d2e0; border-radius: 999px; }
 .entry {
