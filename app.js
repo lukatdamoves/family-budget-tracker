@@ -618,8 +618,12 @@
     const hasSpent = computeMonthData().monthEntries.some((e) => e.kind === 'spent' && !e.voided_at);
     if (hasSpent) {
       steps.push(
-        { sel: ['.proof-img', '.detail-grid'], proof: true, title: 'Proof photo', text: 'This is the proof photo for the spend. Tap it to zoom in. Below it are the explanation, amount, date, category, and proof type.' },
-        { sel: '.reply-box', proof: true, title: 'Replies', text: parent ? 'Opening this entry already marked it Reviewed. Reply here — tap a quick reply or type, then tap Send or press Enter.' : 'Mom and Dad’s replies appear here. Type your reply and tap Send, or press Enter.' }
+        { sel: ['.proof-img', '.detail-grid'], proof: true, title: 'Proof photo', text: 'This is the proof photo for the spend — a receipt, item photo, payment screenshot, or fare ticket. Tap it to zoom in, tap again to shrink it back.' },
+        { sel: '.proof-badges', proof: true, title: 'Status badges', text: parent ? 'These badges show the status. Opening this entry already marked it Reviewed — the badge now says Reviewed by you. “Example” means practice data.' : 'These badges show the status: Not reviewed yet, or Reviewed by Mom/Dad once they open it. A “New reply” badge means they answered you.' },
+        { sel: '.detail-grid', proof: true, title: 'Explanation & details', text: 'Above these boxes is the explanation of what the money was for. The boxes show the amount, date, category, and proof type. Under them is the review status and who reviewed it.' },
+        { sel: '.comments', proof: true, title: 'Replies', text: parent ? 'Replies between you and the spender appear here, newest at the bottom.' : 'Replies from Mom or Dad appear here. You can answer them below.' },
+        { sel: ['.chips', '.reply-box'], proof: true, title: 'Reply & Send', text: parent ? 'Tap a quick reply to fill the box, or type your own. Tap Send or press Enter to send it. The spender gets a notification.' : 'Type your reply here, then tap Send or press Enter. Mom and Dad get a notification.' },
+        { sel: '#closeProofBtn', proof: true, title: 'Close', text: 'Tap Close — or press your phone’s Back button — to return to the spending list.' }
       );
     }
     steps.push({ sel: '.tips-strip-wrap', title: 'Budget Tips', text: 'Swipe these tips sideways. Tap one to see all the tips for this month. That’s everything!' });
