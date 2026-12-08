@@ -1021,7 +1021,7 @@
     const badges = [];
     if (entry.is_example) badges.push('<span class="badge example">Example</span>');
     if (entry.kind === 'spent') {
-      else if (entry.reviewed_at) badges.push(`<span class="badge reviewed">Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))}</span>`);
+      if (entry.reviewed_at) badges.push(`<span class="badge reviewed">Reviewed by ${escapeHtml(actorLabel(entry.reviewed_by))}</span>`);
       else badges.push('<span class="badge pending">Not reviewed yet</span>');
       const count = commentsFor(entry.id).length;
       if (count) badges.push(`<span class="badge">${count} repl${count === 1 ? 'y' : 'ies'}</span>`);
