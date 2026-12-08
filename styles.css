@@ -195,8 +195,14 @@ summary { cursor: pointer; font-weight: 800; }
 .tip-card.see-all { flex-basis: 46%; align-items: center; justify-content: center; font-weight: 800; color: var(--blue); }
 .tip-icon { font-size: 1.15rem; line-height: 1.2; flex: none; }
 .tip-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .9rem; line-height: 1.35; font-weight: 600; }
-.action-row { display: flex; gap: 10px; margin: 2px 0 12px; }
-.action-row button { flex: 1; min-height: 54px; font-size: 1.02rem; border-radius: 16px; }
+.amount-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.amount-main { min-width: 0; }
+.plus-wrap { position: relative; flex: none; }
+.plus-btn { width: 58px; height: 58px; min-height: 58px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 2rem; font-weight: 400; line-height: 1; border: none; box-shadow: 0 6px 16px rgba(23, 105, 214, .35); transition: transform .2s ease, background .15s ease; }
+.plus-btn.open { transform: rotate(45deg); background: var(--blue-dark); }
+.plus-menu { position: absolute; right: 0; top: calc(100% + 10px); background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; display: grid; gap: 4px; min-width: 186px; z-index: 20; animation: popIn .18s ease both; }
+.plus-menu button { border: none; text-align: left; padding: 12px 14px; border-radius: 10px; font-weight: 750; background: #fff; min-height: 48px; }
+.plus-menu button:hover { background: #f2f7ff; }
 .entries-card { padding-top: 14px; }
 .live-badge { font-size: .78rem; font-weight: 800; color: var(--green); background: var(--green-bg); border-radius: 999px; padding: 4px 10px; }
 .live-badge.off { color: var(--muted); background: #eef1f5; }

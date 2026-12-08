@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <main class="shell">
@@ -126,8 +126,19 @@
           <input id="monthInput" type="month" aria-label="Choose month" />
           <button id="nextMonthBtn" type="button" aria-label="Next month">›</button>
         </div>
-        <div class="label">Remaining Budget</div>
-        <div id="remainingBudget" class="amount">₱0.00</div>
+        <div class="amount-row">
+          <div class="amount-main">
+            <div class="label">Remaining Budget</div>
+            <div id="remainingBudget" class="amount">₱0.00</div>
+          </div>
+          <div class="plus-wrap">
+            <button id="plusBtn" class="plus-btn" type="button" aria-label="Add">+</button>
+            <div id="plusMenu" class="plus-menu hidden">
+              <button id="plusMoneyBtn" type="button">Add money</button>
+              <button id="plusSpendBtn" type="button">Post spending</button>
+            </div>
+          </div>
+        </div>
         <div class="summary-grid">
           <div class="summary-item"><span>Money sent</span><strong id="sentTotal">₱0.00</strong></div>
           <div class="summary-item"><span>Money spent</span><strong id="spentTotal">₱0.00</strong></div>
@@ -137,11 +148,6 @@
           <span>Example data is loaded for testing. Clear examples before real use.</span>
           <button id="bannerClearBtn" class="small-btn hidden" type="button">Clear examples</button>
         </div>
-      </div>
-
-      <div class="action-row">
-        <button id="addMoneyToggle" class="primary hidden" type="button">＋ Add money</button>
-        <button id="spendToggle" class="primary hidden" type="button">＋ Post spending</button>
       </div>
 
       <section id="adminTools" class="card hidden">
@@ -281,7 +287,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=12"></script>
-  <script src="app.js?v=12" defer></script>
+  <script src="config.js?v=13"></script>
+  <script src="app.js?v=13" defer></script>
 </body>
 </html>

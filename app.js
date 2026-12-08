@@ -243,8 +243,12 @@
     $('helpOverlay').addEventListener('click', (e) => { if (e.target === $('helpOverlay')) closeOverlayById('helpOverlay'); });
     $('notifEnableBtn').addEventListener('click', handleNotifClick);
     $('notifLaterBtn').addEventListener('click', dismissNotifModal);
-    $('addMoneyToggle').addEventListener('click', () => togglePanel('money'));
-    $('spendToggle').addEventListener('click', () => togglePanel('spend'));
+    $('plusBtn').addEventListener('click', handlePlusClick);
+    $('plusMoneyBtn').addEventListener('click', () => { closeOverlayById('plusMenu'); togglePanel('money'); });
+    $('plusSpendBtn').addEventListener('click', () => { closeOverlayById('plusMenu'); togglePanel('spend'); });
+    document.addEventListener('click', (e) => {
+      if (!$('plusMenu').classList.contains('hidden') && !e.target.closest('.plus-wrap')) closeOverlayById('plusMenu');
+    });
     $('tipsSeeAllBtn').addEventListener('click', openTipsSheet);
     $('tipsStrip').addEventListener('click', openTipsSheet);
     $('closeTipsBtn').addEventListener('click', () => closeOverlayById('tipsOverlay'));
@@ -897,6 +901,7 @@
     }
     if (top.id === 'notifModal') state.notifDismissed = true;
     $(top.id).classList.add('hidden');
+    if (top.id === 'plusMenu') renderApp();
   }
 
   function navCloseTop(fromPop = false) {
@@ -927,6 +932,26 @@
     if (!navSyncClosed('panel', state.openPanel)) state.openPanel = null;
   }
 
+  function handlePlusClick() {
+    if (state.openPanel) {
+      collapsePanel();
+      renderApp();
+      return;
+    }
+    if (!$('plusMenu').classList.contains('hidden')) {
+      closeOverlayById('plusMenu');
+      renderApp();
+      return;
+    }
+    if (isMomOrJames() && canSpend()) {
+      $('plusMenu').classList.remove('hidden');
+      navOpen('overlay', 'plusMenu');
+      renderApp();
+      return;
+    }
+    togglePanel(isMomOrJames() ? 'money' : 'spend');
+  }
+
   function togglePanel(panel) {
     if (state.openPanel === panel) {
       collapsePanel();
@@ -954,10 +979,10 @@
     $('exampleBanner').classList.toggle('hidden', !data.hasExamples);
     $('bannerClearBtn').classList.toggle('hidden', !isMomOrJames());
     $('monthInput').value = state.selectedMonth;
-    $('addMoneyToggle').classList.toggle('hidden', !isMomOrJames());
-    $('spendToggle').classList.toggle('hidden', !canSpend());
-    $('addMoneyToggle').textContent = state.openPanel === 'money' ? 'Close' : '＋ Add money';
-    $('spendToggle').textContent = state.openPanel === 'spend' ? 'Close' : '＋ Post spending';
+    $('plusBtn').classList.toggle('open', Boolean(state.openPanel) || !$('plusMenu').classList.contains('hidden'));
+    $('plusBtn').setAttribute('aria-label', isMomOrJames() && canSpend() ? 'Add' : isMomOrJames() ? 'Add money' : 'Post spending');
+    $('plusMoneyBtn').classList.toggle('hidden', !isMomOrJames());
+    $('plusSpendBtn').classList.toggle('hidden', !canSpend());
     $('adminTools').classList.toggle('hidden', !(isMomOrJames() && state.openPanel === 'money'));
     $('spendingTools').classList.toggle('hidden', !(canSpend() && state.openPanel === 'spend'));
     renderSummaries(data);
