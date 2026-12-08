@@ -1242,7 +1242,7 @@
       return `<button type="button" class="entry${e.reviewed_at ? ' reviewed' : ''}" data-entry="${e.id}">
         <div class="entry-main"><div><div class="entry-title">${state.me && e.actor_id === state.me.id ? 'You' : escapeHtml(profileName(e.actor_id))} · ${escapeHtml(e.category || 'Other')}</div>
         <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))} · ${escapeHtml(e.proof_type || 'Proof')}${replyCount ? ` · ${replyCount} repl${replyCount === 1 ? 'y' : 'ies'}` : ''}<br>${escapeHtml(e.explanation || '')}</div></div>
-        <div class="entry-side"><div class="entry-amount spent">-${fmtPeso(e.amount_centavos)}</div>${e.reviewed_at ? `<div class="entry-reviewed">✓ Reviewed by ${escapeHtml(actorLabel(e.reviewed_by))}</div>` : '<div class="entry-reviewed empty" aria-hidden="true">✓</div>'}</div></div>
+        <div class="entry-side"><div class="entry-amount spent">-${fmtPeso(e.amount_centavos)}</div>${e.reviewed_at ? `<div class="entry-reviewed">✓ Reviewed by ${escapeHtml(actorLabel(e.reviewed_by))}</div>` : ''}</div></div>
         ${entryFlags(e)}</button>`;
     }).join('');
     list.querySelectorAll('button[data-entry]').forEach((btn) => {
