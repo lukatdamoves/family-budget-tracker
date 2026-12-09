@@ -1629,7 +1629,9 @@
     if ($('spendExplanation').value.trim().length < 2) { showSpendError('Please explain what this was for.'); return; }
     const files = Array.from($('proofFile').files || []);
     if (!files.length) { showSpendError('Please attach proof of what you bought or used money for.'); return; }
-    if (files.length > 6) { showSpendError('Up to 6 proof files only.'); return; }
+    const photoCount = files.filter((f) => f.type.startsWith('image/')).length;
+    const videoCount = files.filter((f) => f.type.startsWith('video/')).length;
+    if (photoCount > 6 || videoCount > 6) { showSpendError('Up to 6 photos and 6 videos only.'); return; }
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       if (f.type.startsWith('image/') && f.size > 10 * 1024 * 1024) {
