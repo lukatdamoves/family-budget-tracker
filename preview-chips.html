@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="styles.css?v=69"></head><body><div style="width:390px;margin:0 auto"><section class="card hero"><p class="hero-label">Remaining Budget</p><div class="amount-row"><p class="amount">₱1,079.72</p><button class="plus-btn" type="button">+</button></div><div class="summary-grid two"><div class="summary-item"><span>Money sent</span><strong class="pos">+₱2,139.72</strong></div><div class="summary-item"><span>You spent</span><strong class="neg">-₱840.00</strong></div><div class="summary-item hidden" id="unreviewedItem"><span>Waiting review</span><strong>2</strong></div></div></section></div><pre id="out">running…</pre><script>
+const items = [...document.querySelectorAll('.summary-item:not(.hidden)')];
+const grid = document.querySelector('.summary-grid');
+const lines = [];
+lines.push('visible chips: ' + items.map(i => i.querySelector('span').textContent).join(' | '));
+lines.push('grid columns: ' + getComputedStyle(grid).gridTemplateColumns);
+lines.push('chip widths: ' + items.map(i => Math.round(i.getBoundingClientRect().width)).join(', ') + ' (equal halves expected)');
+lines.push('chips same top: ' + (Math.round(items[0].getBoundingClientRect().top) === Math.round(items[1].getBoundingClientRect().top)));
+document.getElementById('out').textContent = lines.join('\n');
+</script></body></html>

@@ -177,6 +177,8 @@
     bindEvents();
     $('moneyDate').value = todayISO();
     $('spendDate').value = todayISO();
+    $('unreviewedItem').classList.toggle('hidden', siblingView);
+    document.querySelector('.summary-grid').classList.toggle('two', siblingView);
     $('monthInput').value = state.selectedMonth;
     renderLoginProfiles();
     if (!isStandalone()) {
@@ -1170,11 +1172,8 @@
     const siblingView = canSpend() && !isMomOrJames();
     if (siblingView) {
       const ownSpent = data.spentMonthEntries.filter((e) => e.actor_id === state.me.id).reduce((a, e) => a + e.amount_centavos, 0);
-      const ownWaiting = data.monthEntries.filter((e) => e.kind === 'spent' && !e.voided_at && !e.reviewed_at && e.actor_id === state.me.id).length;
       $('spentLabel').textContent = 'You spent';
       $('spentTotal').textContent = '-' + fmtPeso(ownSpent);
-      $('unreviewedLabel').textContent = 'Your waiting';
-      $('unreviewedCount').textContent = String(ownWaiting);
     } else {
       $('spentLabel').textContent = 'Money spent';
       $('spentTotal').textContent = '-' + fmtPeso(data.spentCum);
