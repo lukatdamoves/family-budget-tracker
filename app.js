@@ -1102,7 +1102,7 @@
     const top = state.navStack.pop();
     if (!top) return false;
     hideNavTarget(top);
-    if (!fromPop) {
+    if (!fromPop && history.state && history.state.fbtNav) {
       state.suppressPop = true;
       history.back();
     }
@@ -1135,6 +1135,7 @@
   }
 
   function handlePlusClick() {
+    if (state.selectedMonth < currentMonth()) return;
     if (state.openPanel) {
       collapsePanel();
       renderApp();
@@ -1190,6 +1191,8 @@
     $('unreviewedItem').classList.toggle('hidden', siblingView);
     document.querySelector('.summary-grid').classList.toggle('two', siblingView);
     $('monthInput').value = state.selectedMonth;
+    const monthFinished = state.selectedMonth < currentMonth();
+    $('plusBtn').disabled = monthFinished;
     $('plusBtn').classList.toggle('open', Boolean(state.openPanel) || !$('plusMenu').classList.contains('hidden'));
     $('plusBtn').setAttribute('aria-label', isMomOrJames() && canSpend() ? 'Add' : isMomOrJames() ? 'Add money' : 'Post spending');
     $('plusMoneyBtn').classList.toggle('hidden', !isMomOrJames());
@@ -1373,7 +1376,14 @@
       </div>
     `;
     $('proofBody').querySelectorAll('.proof-img').forEach((img) => {
-      img.addEventListener('click', () => img.classList.toggle('zoomed'));
+      img.addEventListener('load', () => img.classList.add('loaded'));
+      if (img.complete && img.naturalWidth) img.classList.add('loaded');
+      img.addEventListener('click', () => {
+        const c = $('proofCarousel');
+        const left = c ? c.scrollLeft : 0;
+        img.classList.toggle('zoomed');
+        if (c) requestAnimationFrame(() => { c.scrollLeft = left; });
+      });
     });
     const carousel = $('proofCarousel');
     if (carousel && state.proofIndex > 0) {
@@ -1409,6 +1419,7 @@
   }
 
   async function autoMarkReviewed(entry, canReview) {
+    if (state.tourProof) return;
     if (!canReview || entry.kind !== 'spent' || entry.reviewed_at) return;
     if (state.autoReviewing === entry.id) return;
     state.autoReviewing = entry.id;
@@ -1968,6 +1979,7 @@
       'Other': 'Check if this can wait.'
     };
 
+    const tippedCats = new Set();
     function categoryTips(entries, total, scopeLabel) {
       const byCat = sumBy(entries, (e) => e.category || 'Other');
       Object.entries(byCat).forEach(([cat, amt]) => {
@@ -1976,7 +1988,8 @@
         const pct = Math.round((amt / total) * 100);
         if (pct > limit) {
           const cut = round10Pesos((amt / 100 / weeksElapsed) * 0.2);
-          tips.push({
+          tippedCats.add(cat);
+            tips.push({
             text: `${scopeLabel}${cat} is ${pct}% of spending (${fmtPesoShort(amt)}). Cutting about ₱${cut.toLocaleString('en-PH')}/week would help. ${categoryAdvice[cat] || ''}`,
             level: 'warn', priority: 90
           });
@@ -2064,7 +2077,7 @@
         const byCat = sumBy(own, (e) => e.category || 'Other');
         Object.entries(byCat).forEach(([cat, amt]) => {
           const pct = ownTotal > 0 ? Math.round((amt / ownTotal) * 100) : 0;
-          if (pct > 35 && ['Snacks/Drinks', 'Transport', 'Load/Data', 'Other', 'Household'].includes(cat)) {
+          if (pct > 35 && !tippedCats.has(cat) && ['Snacks/Drinks', 'Transport', 'Load/Data', 'Other', 'Household'].includes(cat)) {
             const advice = cat === 'Transport' ? 'Try combining trips.' : cat === 'Snacks/Drinks' ? 'Try a weekly snack limit.' : 'Check if some can be reduced.';
             tips.push({ text: `Your ${cat} is ${pct}% of your spending. ${advice}`, level: 'warn', priority: 70 });
           }

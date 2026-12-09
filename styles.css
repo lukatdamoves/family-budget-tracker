@@ -60,7 +60,7 @@ p { line-height: 1.45; }
 }
 #statusBox {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   left: 50%;
   transform: translateX(-50%);
   width: min(92vw, 480px);
@@ -363,3 +363,9 @@ input, select, textarea { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.plus-btn:disabled { opacity: 0.35; cursor: default; }
+.proof-slide { background: linear-gradient(100deg, #eef2f7 40%, #f8fafc 50%, #eef2f7 60%); background-size: 200% 100%; animation: proofShimmer 1.2s infinite; }
+.proof-slide .proof-img { opacity: 0; transition: opacity 0.25s ease; }
+.proof-slide .proof-img.loaded { opacity: 1; }
+@keyframes proofShimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
