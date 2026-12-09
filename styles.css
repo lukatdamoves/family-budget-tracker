@@ -372,7 +372,7 @@ input, select, textarea { font-size: 16px; }
 .entries-card.plus-notch { margin-top: 28px; }
 .entries-card.plus-notch .plus-wrap { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); z-index: 6; }
 .entries-card.plus-notch .plus-btn { width: 56px; height: 56px; min-height: 56px; border: 4px solid var(--bg); box-shadow: none; font-size: 1.9rem; }
-.entries-card.plus-notch .section-head { justify-content: center; padding-top: 16px; margin-bottom: 8px; }
+.entries-card.plus-notch .section-head { justify-content: center; padding-top: 12px; margin-bottom: 8px; }
 .entries-card.plus-notch .section-head h2 { text-align: center; }
 .entries-card.plus-notch .plus-menu { right: auto; left: 50%; margin-left: -93px; top: calc(100% + 8px); }
 
