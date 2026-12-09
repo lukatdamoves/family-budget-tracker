@@ -1548,7 +1548,7 @@
 
   function updateSpendBalancePreview() {
     const box = $('spendBalancePreview');
-    const submitBtn = document.querySelector('#spendForm button[type="submit"]');
+    const submitBtn = document.querySelector('#addSpendingForm button[type="submit"]');
     const amt = parsePesoOrZero($('spendAmount').value);
     if (!amt) { box.classList.add('hidden'); if (submitBtn) submitBtn.disabled = false; return; }
     const remaining = remainingForEntryDate($('spendDate').value);
