@@ -270,8 +270,8 @@
     document.addEventListener('click', (e) => {
       if (!$('plusMenu').classList.contains('hidden') && !e.target.closest('.plus-wrap')) closeOverlayById('plusMenu');
     });
-    $('tipsSeeAllBtn').addEventListener('click', openTipsSheet);
-    $('tipsStrip').addEventListener('click', openTipsSheet);
+    $('tipsSeeAllBtn').addEventListener('click', openTipsOrSummary);
+    $('tipsStrip').addEventListener('click', openTipsOrSummary);
     $('closeTipsBtn').addEventListener('click', () => closeOverlayById('tipsOverlay'));
     $('tipsOverlay').addEventListener('click', (e) => { if (e.target === $('tipsOverlay')) closeOverlayById('tipsOverlay'); });
     $('notifModal').addEventListener('click', (e) => { if (e.target === $('notifModal')) dismissNotifModal(); });
@@ -2050,12 +2050,70 @@
     return level === 'warn' ? '⚠️' : level === 'good' ? '✅' : '💡';
   }
 
+  function monthSummaryCards(data) {
+    const cards = [];
+    const spentEntries = data.spentMonthEntries;
+    if (!data.sentMonth && !spentEntries.length) {
+      return [{ icon: '📊', level: '', text: 'No budget activity this month.' }];
+    }
+    const pct = data.sentMonth > 0 ? Math.round((data.spentMonth / data.sentMonth) * 100) : null;
+    cards.push({
+      icon: '💰',
+      level: data.spentMonth > data.sentMonth ? 'warn' : 'good',
+      text: pct === null
+        ? `Spent ${fmtPeso(data.spentMonth)} with no money sent this month.`
+        : `Spent ${fmtPeso(data.spentMonth)} of ${fmtPeso(data.sentMonth)} sent (${pct}% used).`
+    });
+    const byCat = {};
+    const byPerson = {};
+    let biggest = null;
+    for (const e of spentEntries) {
+      byCat[e.category] = (byCat[e.category] || 0) + e.amount_centavos;
+      byPerson[e.actor_id] = (byPerson[e.actor_id] || 0) + e.amount_centavos;
+      if (!biggest || e.amount_centavos > biggest.amount_centavos) biggest = e;
+    }
+    const topCat = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+    if (topCat) cards.push({ icon: '🏆', level: '', text: `Top category: ${topCat[0]} — ${fmtPeso(topCat[1])}.` });
+    const people = Object.entries(byPerson).sort((a, b) => b[1] - a[1])
+      .map(([id, amt]) => `${state.me && id === state.me.id ? 'You' : profileName(id)} ${fmtPeso(amt)}`);
+    if (people.length) cards.push({ icon: '👥', level: '', text: `Who spent: ${people.join(' · ')}.` });
+    if (biggest) cards.push({ icon: '🧾', level: '', text: `Biggest buy: ${fmtPeso(biggest.amount_centavos)} · ${biggest.category}${biggest.explanation ? ` — ${biggest.explanation}` : ''}.` });
+    const left = data.sentMonth - data.spentMonth;
+    cards.push({
+      icon: left >= 0 ? '✅' : '⚠️',
+      level: left >= 0 ? 'good' : 'warn',
+      text: left >= 0 ? `Left over this month: ${fmtPeso(left)}.` : `Over budget this month by ${fmtPeso(-left)}.`
+    });
+    return cards;
+  }
+
   function renderTips(data) {
+    const finished = data.month < todayISO().slice(0, 7);
+    state.monthFinished = finished;
+    if (finished) {
+      const cards = monthSummaryCards(data);
+      state.currentTips = cards.map((c) => ({ level: c.level, text: c.text }));
+      $('tipsStripTitle').textContent = '📊 Budget Summary';
+      $('tipsStrip').innerHTML = cards.map((c) => `<button type="button" class="tip-card ${c.level || ''}"><span class="tip-icon">${c.icon}</span><span class="tip-text">${escapeHtml(c.text)}</span></button>`).join('')
+        + `<button type="button" class="tip-card see-all"><span class="tip-icon">📊</span><span class="tip-text">See full summary ›</span></button>`;
+      $('tipsFullList').innerHTML = cards.map((c) => `<div class="tip ${c.level || ''}">${c.icon} ${escapeHtml(c.text)}</div>`).join('');
+      return;
+    }
+    $('tipsStripTitle').textContent = '💡 Budget Tips';
     const tips = computeTips(data);
     state.currentTips = tips;
     const strip = tips.slice(0, 3).map((t) => `<button type="button" class="tip-card ${t.level || ''}"><span class="tip-icon">${tipIcon(t.level)}</span><span class="tip-text">${escapeHtml(t.text)}</span></button>`).join('');
     $('tipsStrip').innerHTML = strip + `<button type="button" class="tip-card see-all"><span class="tip-icon">💡</span><span class="tip-text">See all ${tips.length} tip${tips.length === 1 ? '' : 's'} ›</span></button>`;
     $('tipsFullList').innerHTML = tips.map((t) => `<div class="tip ${t.level || ''}">${tipIcon(t.level)} ${escapeHtml(t.text)}</div>`).join('');
+  }
+
+  function openTipsOrSummary() {
+    if (state.monthFinished) {
+      $('summaryModal').classList.remove('hidden');
+      navOpen('overlay', 'summaryModal');
+      return;
+    }
+    openTipsSheet();
   }
 
   function openTipsSheet() {
