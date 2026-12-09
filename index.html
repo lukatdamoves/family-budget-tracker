@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=72" />
+  <link rel="stylesheet" href="styles.css?v=73" />
 </head>
 <body>
   <div id="ptrIndicator" class="ptr hidden">↓ Pull to refresh</div>
@@ -147,7 +147,7 @@
           </div>
         <form id="addMoneyForm" class="form-grid">
           <label>Amount sent (₱)
-            <input id="moneyAmount" type="number" min="0.01" step="0.01" required placeholder="500.00" />
+            <input id="moneyAmount" type="number" min="0.01" step="0.01" placeholder="500.00" />
           </label>
           <label>Date
             <input id="moneyDate" type="date" required />
@@ -155,6 +155,7 @@
           <label class="wide">Note
             <input id="moneyNote" type="text" maxlength="120" placeholder="Budget for groceries" />
           </label>
+          <p id="moneyError" class="pin-error wide hidden" role="alert"></p>
           <button class="primary" type="submit">Add money</button>
         </form>
         <div class="button-row">
@@ -171,16 +172,16 @@
           </div>
         <form id="addSpendingForm" class="form-grid">
           <label>Amount (₱)
-            <input id="spendAmount" type="number" min="0.01" step="0.01" required placeholder="150.00" />
+            <input id="spendAmount" type="number" min="0.01" step="0.01" placeholder="150.00" />
           </label>
           <label>Date
             <input id="spendDate" type="date" required />
           </label>
           <label class="wide">Explain what this was for
-            <textarea id="spendExplanation" rows="2" minlength="2" maxlength="240" required placeholder="Rice and eggs for dinner"></textarea>
+            <textarea id="spendExplanation" rows="2" maxlength="240" placeholder="Rice and eggs for dinner"></textarea>
           </label>
           <label class="wide">📷 Add proof photos or video
-            <input id="proofFile" type="file" accept="image/*,video/*" multiple required />
+            <input id="proofFile" type="file" accept="image/*,video/*" multiple />
           </label>
           <div id="proofPreview" class="proof-preview wide hidden"></div>
           <label>Category
@@ -270,7 +271,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=72"></script>
-  <script src="app.js?v=72" defer></script>
+  <script src="config.js?v=73"></script>
+  <script src="app.js?v=73" defer></script>
 </body>
 </html>

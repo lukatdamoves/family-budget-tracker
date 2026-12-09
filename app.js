@@ -98,12 +98,14 @@
 
   function fmtPeso(centavos) {
     const pesos = (Number(centavos) || 0) / 100;
-    return '₱' + pesos.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const sign = pesos < 0 ? '-' : '';
+    return sign + '₱' + Math.abs(pesos).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function fmtPesoShort(centavos) {
     const pesos = Math.round((Number(centavos) || 0) / 100);
-    return '₱' + pesos.toLocaleString('en-PH');
+    const sign = pesos < 0 ? '-' : '';
+    return sign + '₱' + Math.abs(pesos).toLocaleString('en-PH');
   }
 
   function parsePesoToCentavos(value) {
@@ -646,7 +648,7 @@
     const both = parent && spender;
     const steps = [
       { sel: '.month-controls', title: 'Welcome! Month & summary', text: 'Change the month with the arrows. Tap the chart icon to see the month summary — spending by person and by category.' },
-      { sel: '.amount-row', title: 'Remaining budget', text: 'This is the family money left. Under it: money sent, money spent, and how many entries are waiting for review.' },
+      { sel: '.amount-row', title: 'Remaining budget', text: parent ? 'This is the family money left. Under it: money sent, money spent, and how many entries are waiting for review.' : 'This is the family money left. Under it: money sent by Mom and Dad, and how much you spent.' },
       { sel: '#plusBtn', title: 'The + button', text: both ? 'Tap + to add money or post spending.' : parent ? 'Tap + whenever you send budget money. The balance goes up right away.' : 'Tap + to post spending. Add the amount, category, a short explanation, and a proof photo.' },
       { sel: '.entries-card', title: 'Spending list', text: `Every entry is here. Scroll inside the list, and tap an entry to open it. ${parent ? 'Entries you already reviewed say Reviewed by you under the amount.' : 'Entries Mom or Dad already reviewed say Reviewed by Mom or Reviewed by Dad under the amount.'} Let me show you:` }
     ];
@@ -656,7 +658,7 @@
         { sel: ['.proof-carousel', '.proof-img', '.detail-grid'], proof: true, title: 'Proof photos & video', text: 'These are the proof photos or video for the spend — a receipt, item photo, payment screenshot, or fare ticket. Swipe sideways if there are several. Tap a photo to zoom in, tap again to shrink it back.' },
         { sel: '.detail-grid', proof: true, title: 'Explanation & details', text: `Above these boxes is the explanation of what the money was for. The boxes show the amount, date, category, and proof type. Under them is the review status${parent ? ' — opening this entry already marked it Reviewed by you' : ' and who reviewed it'}.` },
         { sel: '.comments', proof: true, title: 'Replies', text: parent ? 'Replies between you and the spender appear here, newest at the bottom.' : 'Replies from Mom or Dad appear here. You can answer them below.' },
-        { sel: ['.chips', '.reply-box'], proof: true, title: 'Reply & Send', text: parent ? 'Tap a quick reply to fill the box, or type your own. Tap Send or press Enter to send it. The spender gets a notification.' : 'Type your reply here, then tap Send or press Enter. Mom and Dad get a notification.' },
+        { sel: ['.chips', '.reply-box'], proof: true, title: 'Reply & Send', text: parent ? 'Tap a quick reply to send it right away, or type your own and tap Send (or press Enter). The spender gets a notification.' : 'Tap a quick reply to send it right away, or type your own and tap Send (or press Enter). Mom and Dad get a notification.' },
         { sel: '#closeProofBtn', proof: true, title: 'Close', text: 'Tap Close — or press your phone’s Back button — to return to the spending list.' }
       );
     }
@@ -729,6 +731,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => positionTour(el)));
     const idx = tourIndex;
     setTimeout(() => { if (tourIndex === idx) positionTour(el); }, 300);
+    setTimeout(() => { if (tourIndex === idx) positionTour(el); }, 650);
   }
 
   function positionTour(el) {
@@ -1373,18 +1376,26 @@
       img.addEventListener('click', () => img.classList.toggle('zoomed'));
     });
     const carousel = $('proofCarousel');
+    if (carousel && state.proofIndex > 0) {
+      requestAnimationFrame(() => {
+        carousel.scrollLeft = state.proofIndex * carousel.clientWidth;
+        const count = $('proofCount');
+        if (count) count.textContent = `${Math.min(state.proofIndex, items.length - 1) + 1} / ${items.length}`;
+      });
+    }
     if (carousel) {
       carousel.addEventListener('scroll', () => {
         const count = $('proofCount');
         if (!count) return;
         const idx = Math.min(items.length - 1, Math.max(0, Math.round(carousel.scrollLeft / Math.max(1, carousel.clientWidth))));
+        state.proofIndex = idx;
         count.textContent = `${idx + 1} / ${items.length}`;
       }, { passive: true });
     }
     $('proofBody').querySelectorAll('[data-chip]').forEach((chip) => {
       chip.addEventListener('click', () => {
         $('replyText').value = chip.dataset.chip;
-        $('replyText').focus();
+        submitReply();
       });
     });
     $('sendReplyBtn').addEventListener('click', submitReply);
@@ -1461,6 +1472,13 @@
 
   async function handleAddMoney(e) {
     e.preventDefault();
+    $('moneyError').classList.add('hidden');
+    if (!parsePesoToCentavos($('moneyAmount').value)) {
+      const box = $('moneyError');
+      box.textContent = 'Enter an amount greater than ₱0.';
+      box.classList.remove('hidden');
+      return;
+    }
     const submitBtn = e.target.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
     submitBtn.textContent = 'Adding…';
@@ -1498,7 +1516,7 @@
     box.classList.toggle('over', after < 0);
     box.textContent = after >= 0
       ? `Budget after posting: ${fmtPeso(after)}`
-      : `⚠️ This is ${fmtPeso(-after)} over the remaining budget.`;
+      : `⚠️ This is ${fmtPeso(-after)} over the remaining budget (balance after posting: ${fmtPeso(after)}).`;
   }
 
   function renderProofPreview() {
@@ -1582,6 +1600,9 @@
   async function handleAddSpending(e) {
     e.preventDefault();
     $('spendError').classList.add('hidden');
+    const amountCentavosEarly = parsePesoToCentavos($('spendAmount').value);
+    if (!amountCentavosEarly || amountCentavosEarly <= 0) { showSpendError('Enter an amount greater than ₱0.'); return; }
+    if ($('spendExplanation').value.trim().length < 2) { showSpendError('Please explain what this was for.'); return; }
     const files = Array.from($('proofFile').files || []);
     if (!files.length) { showSpendError('Please attach proof of what you bought or used money for.'); return; }
     if (files.length > 6) { showSpendError('Up to 6 proof files only.'); return; }
@@ -1998,7 +2019,7 @@
       const pct = beforeRemaining > 0 ? Math.round((biggest.amount_centavos / beforeRemaining) * 100) : 100;
       if (pct > 25 || (med > 0 && biggest.amount_centavos > med * 3)) {
         tips.push({
-          text: `${scopeLabel}One ${fmtPesoShort(biggest.amount_centavos)} purchase used about ${pct}% of the remaining budget.${isFamilyView ? ' Check big buys first.' : ' Ask Mom or Dad first for big buys.'}`,
+          text: `${scopeLabel ? `${scopeLabel}biggest purchase (${fmtPesoShort(biggest.amount_centavos)})` : `One ${fmtPesoShort(biggest.amount_centavos)} purchase`} used about ${pct}% of the remaining budget.${isFamilyView ? ' Check big buys first.' : ' Ask Mom or Dad first for big buys.'}`,
           level: 'warn', priority: 60
         });
       }
