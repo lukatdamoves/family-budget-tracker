@@ -129,7 +129,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .summary-item span { display: block; color: var(--muted); font-size: .8rem; font-weight: 700; }
 .summary-item strong { display: block; margin-top: 3px; font-size: 1rem; white-space: nowrap; }
 .example-banner { background: var(--purple-bg); border: 1px solid #c9d5ff; border-radius: 12px; padding: 10px 12px; font-weight: 700; display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
-.month-controls { display: grid; grid-template-columns: 34px 1fr 34px 34px; gap: 6px; margin: 2px 0 8px; }
+.month-controls { display: grid; grid-template-columns: 34px 1fr 34px 34px; gap: 6px; margin: 2px 0 12px; }
 .month-controls button { font-size: 1.05rem; padding: 3px 0; height: 34px; min-height: 34px; }
 .month-controls input { text-align: center; font-weight: 750; height: 34px; min-height: 34px; padding: 4px 10px; font-size: .88rem; }
 .month-controls .summary-btn { display: flex; align-items: center; justify-content: center; color: var(--blue); background: #f2f7ff; border: 1px solid #d7e6fb; border-radius: 10px; padding: 0; }
@@ -272,7 +272,7 @@ body.tour-lock { overflow: hidden; }
 summary { cursor: pointer; font-weight: 800; }
 /* Compact layout: tips strip + action row */
 .hero { padding: 12px 14px; }
-.hero .summary-grid { margin: 10px 0 0; }
+.hero .summary-grid { margin: 5px 0 0; }
 .tips-strip-wrap { margin: 4px 0 0; }
 .tips-strip-head { display: flex; justify-content: space-between; align-items: center; margin: 2px 2px 6px; }
 .tips-strip-title { font-weight: 800; font-size: .98rem; }
