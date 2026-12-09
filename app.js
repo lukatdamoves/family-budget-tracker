@@ -359,6 +359,9 @@
 
   async function handleLogin(e) {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Checking…';
     try {
       const result = await rpc('fbt_login', { p_profile_id: state.selectedLoginProfile, p_pin: $('loginPin').value.trim() });
       state.token = result.token;
@@ -374,6 +377,9 @@
       box.classList.remove('hidden');
       $('loginPin').value = '';
       $('loginPin').focus();
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Log in';
     }
   }
 
@@ -1247,7 +1253,7 @@
       if (e.kind === 'sent') {
         return `<article class="entry sent">
           <div class="entry-main"><div><div class="entry-title">${state.me && e.actor_id === state.me.id ? 'You sent money' : `Money sent by ${escapeHtml(profileName(e.actor_id))}`}</div>
-          <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))}${e.explanation ? ' · ' + escapeHtml(e.explanation) : ''}</div></div>
+          <div class="entry-meta">${escapeHtml(formatDate(e.entry_date))}${e.explanation && !/^Money sent by (Mom|Dad)$/.test(e.explanation.trim()) ? ' · ' + escapeHtml(e.explanation) : ''}</div></div>
           <div class="entry-side"><div class="entry-amount sent">+${fmtPeso(e.amount_centavos)}</div></div></div></article>`;
       }
       const replyCount = commentsFor(e.id).length;
@@ -1455,6 +1461,9 @@
 
   async function handleAddMoney(e) {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Adding…';
     try {
       const amountCentavos = parsePesoToCentavos($('moneyAmount').value);
       await rpc('fbt_add_money', {
@@ -1474,6 +1483,10 @@
       await loadState();
       showStatus('Money added to the budget.');
     } catch (err) { showStatus(friendlyError(err), 'err'); }
+    finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Add money';
+    }
   }
 
   function updateSpendBalancePreview() {
