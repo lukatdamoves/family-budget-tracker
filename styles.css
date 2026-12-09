@@ -369,8 +369,9 @@ input, select, textarea { font-size: 16px; }
 .proof-slide .proof-img.loaded { opacity: 1; }
 @keyframes proofShimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
 
-.section-head.sibling-plus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-.section-head.sibling-plus h2 { justify-self: start; }
-.section-head.sibling-plus .plus-wrap { justify-self: center; }
-.section-head.sibling-plus .plus-btn { width: 42px; height: 42px; min-height: 42px; }
-.section-head.sibling-plus .plus-menu { right: auto; left: 50%; margin-left: -93px; }
+.entries-card.plus-notch { margin-top: 22px; }
+.entries-card.plus-notch .plus-wrap { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); z-index: 6; }
+.entries-card.plus-notch .plus-btn { width: 48px; height: 48px; min-height: 48px; border: 3px solid var(--bg); box-shadow: 0 3px 10px rgba(37, 99, 235, .35); }
+.entries-card.plus-notch .section-head { justify-content: center; padding-top: 26px; margin-bottom: 8px; }
+.entries-card.plus-notch .section-head h2 { text-align: center; }
+.entries-card.plus-notch .plus-menu { right: auto; left: 50%; margin-left: -93px; top: calc(100% + 8px); }

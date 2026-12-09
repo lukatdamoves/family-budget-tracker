@@ -1195,13 +1195,13 @@
     $('unreviewedItem').classList.toggle('hidden', siblingView);
     document.querySelector('.summary-grid').classList.toggle('two', siblingView);
     const plusWrapEl = document.querySelector('.plus-wrap');
-    const sectionHeadEl = document.querySelector('.section-head');
+    const entriesCardEl = document.querySelector('.entries-card');
     if (canSpend()) {
-      sectionHeadEl.appendChild(plusWrapEl);
-      sectionHeadEl.classList.add('sibling-plus');
+      entriesCardEl.appendChild(plusWrapEl);
+      entriesCardEl.classList.add('plus-notch');
     } else {
       document.querySelector('.amount-row').appendChild(plusWrapEl);
-      sectionHeadEl.classList.remove('sibling-plus');
+      entriesCardEl.classList.remove('plus-notch');
     }
     $('monthInput').value = state.selectedMonth;
     const monthFinished = state.selectedMonth < currentMonth();
