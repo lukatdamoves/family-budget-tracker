@@ -177,8 +177,6 @@
     bindEvents();
     $('moneyDate').value = todayISO();
     $('spendDate').value = todayISO();
-    $('unreviewedItem').classList.toggle('hidden', siblingView);
-    document.querySelector('.summary-grid').classList.toggle('two', siblingView);
     $('monthInput').value = state.selectedMonth;
     renderLoginProfiles();
     if (!isStandalone()) {
@@ -1180,6 +1178,8 @@
       $('unreviewedLabel').textContent = 'Waiting review';
       $('unreviewedCount').textContent = String(data.unreviewed);
     }
+    $('unreviewedItem').classList.toggle('hidden', siblingView);
+    document.querySelector('.summary-grid').classList.toggle('two', siblingView);
     $('monthInput').value = state.selectedMonth;
     $('plusBtn').classList.toggle('open', Boolean(state.openPanel) || !$('plusMenu').classList.contains('hidden'));
     $('plusBtn').setAttribute('aria-label', isMomOrJames() && canSpend() ? 'Add' : isMomOrJames() ? 'Add money' : 'Post spending');
