@@ -176,6 +176,8 @@
     $('gateAndroidSteps').classList.toggle('hidden', Boolean(deferredInstallPrompt) || isIOS());
   }
 
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
   async function init() {
     history.replaceState({ fbtNav: 0 }, '', location.href);
     registerServiceWorker();
