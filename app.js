@@ -114,6 +114,10 @@
     return Math.round(n * 100);
   }
 
+  function parsePesoOrZero(value) {
+    try { return parsePesoToCentavos(value); } catch (_) { return 0; }
+  }
+
   function pad2(n) { return String(n).padStart(2, '0'); }
   function isoDate(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
   function todayISO() { return isoDate(new Date()); }
@@ -1484,7 +1488,7 @@
   async function handleAddMoney(e) {
     e.preventDefault();
     $('moneyError').classList.add('hidden');
-    if (!parsePesoToCentavos($('moneyAmount').value)) {
+    if (!parsePesoOrZero($('moneyAmount').value)) {
       const box = $('moneyError');
       box.textContent = 'Enter an amount greater than ₱0.';
       box.classList.remove('hidden');
@@ -1611,7 +1615,7 @@
   async function handleAddSpending(e) {
     e.preventDefault();
     $('spendError').classList.add('hidden');
-    const amountCentavosEarly = parsePesoToCentavos($('spendAmount').value);
+    const amountCentavosEarly = parsePesoOrZero($('spendAmount').value);
     if (!amountCentavosEarly || amountCentavosEarly <= 0) { showSpendError('Enter an amount greater than ₱0.'); return; }
     if ($('spendExplanation').value.trim().length < 2) { showSpendError('Please explain what this was for.'); return; }
     const files = Array.from($('proofFile').files || []);
