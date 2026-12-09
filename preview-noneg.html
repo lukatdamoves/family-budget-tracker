@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Family Budget Tracker</title>
+  <meta name="theme-color" content="#1769d6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Budget Tracker" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css?v=86" />
+</head>
+<body>
+  <div id="ptrIndicator" class="ptr hidden">↓ Pull to refresh</div>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="logo" src="icon-192.png" width="44" height="44" alt="Family Budget Tracker logo" />
+        <div>
+          <h1>Family Budget Tracker</h1>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="refreshBtn" class="ghost" type="button" aria-label="Refresh app">⟳ Refresh</button>
+        <button id="helpBtn" class="ghost" type="button">Help</button>
+        <button id="installBtn" class="ghost hidden" type="button">Install app</button>
+      </div>
+    </header>
+
+    <div id="statusBox" class="status hidden" role="status" aria-live="polite"></div>
+    <div id="configWarning" class="warning hidden">
+      Supabase is not configured yet. Fill <code>config.js</code> with your Supabase URL and anon key, then reload.
+    </div>
+
+    <section id="gateScreen" class="card gate hidden">
+      <img class="gate-logo" src="icon-512.png" width="96" height="96" alt="Family Budget Tracker logo" />
+      <h2>Family Budget Tracker</h2>
+      <p>Install as PWA to access the full app.</p>
+      <button id="gateInstallBtn" class="primary hidden" type="button">Install app</button>
+      <p id="gateIosSteps" class="hidden">On iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+      <p id="gateAndroidSteps" class="hidden">On Android: tap the browser menu, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+    </section>
+
+    <section id="setupScreen" class="card hidden">
+      <h2>First setup</h2>
+      <p>James: set these PINs first, then share the link and each person’s PIN privately.</p>
+      <form id="setupForm" class="form-grid">
+        <label>Mom PIN
+          <input id="setupMomPin" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,8}" required placeholder="4–8 digits" />
+        </label>
+        <label>Mau PIN
+          <input id="setupMauPin" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,8}" required placeholder="4–8 digits" />
+        </label>
+        <label>Maku PIN
+          <input id="setupMakuPin" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,8}" required placeholder="4–8 digits" />
+        </label>
+        <label>James PIN
+          <input id="setupJamesPin" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,8}" required placeholder="4–8 digits" />
+        </label>
+        <button class="primary" type="submit">Save PINs and start</button>
+      </form>
+    </section>
+
+    <section id="loginScreen" class="card hidden">
+      <h2>Log in</h2>
+      <div id="loginProfiles" class="profile-grid" role="radiogroup" aria-label="Choose person"></div>
+    </section>
+
+    <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+      <div id="tourRing" class="tour-ring"></div>
+      <div id="tourCard" class="tour-card">
+        <div id="tourStep" class="tour-step">1 of 8</div>
+        <h3 id="tourTitle"></h3>
+        <p id="tourText"></p>
+        <div class="tour-actions">
+          <button id="tourSkipBtn" type="button">Skip</button>
+          <span class="tour-spacer"></span>
+          <button id="tourBackBtn" type="button">Back</button>
+          <button id="tourNextBtn" class="primary" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="notifModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="notifModalTitle">
+      <div class="modal-card notif-card">
+        <div class="notif-bell" aria-hidden="true">🔔</div>
+        <h3 id="notifModalTitle">Turn on notifications</h3>
+        <p id="notifModalText">Notifications are necessary for this app.</p>
+        <div class="modal-actions">
+          <button id="notifLaterBtn" type="button">Later</button>
+          <button id="notifEnableBtn" class="primary" type="button">Turn on</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pinModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+      <form id="loginForm" class="modal-card form-grid">
+        <h3 id="pinModalTitle">Log in</h3>
+        <label>PIN
+          <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,8}" required placeholder="Enter PIN" />
+        </label>
+        <p id="pinError" class="pin-error hidden" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" id="pinCancelBtn">Cancel</button>
+          <button class="primary" type="submit">Log in</button>
+        </div>
+      </form>
+    </div>
+
+    <section id="appScreen" class="hidden">
+      <div class="card hero">
+        <div class="month-controls">
+          <button id="prevMonthBtn" type="button" aria-label="Previous month">‹</button>
+          <input id="monthInput" type="month" aria-label="Choose month" />
+          <button id="nextMonthBtn" type="button" aria-label="Next month">›</button>
+          <button id="summaryBtn" class="summary-btn" type="button" aria-label="Month summary" title="Month summary"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20v-6"/><path d="M12 20V6"/><path d="M19 20v-9"/></svg></button>
+        </div>
+        <div class="label hero-label">Remaining Budget</div>
+        <div class="amount-row">
+          <div class="amount-main">
+            <div id="remainingBudget" class="amount">₱0.00</div>
+          </div>
+          <div class="plus-wrap">
+            <button id="plusBtn" class="plus-btn" type="button" aria-label="Add">+</button>
+            <div id="plusMenu" class="plus-menu hidden">
+              <button id="plusMoneyBtn" type="button">Add money</button>
+              <button id="plusSpendBtn" type="button">Post spending</button>
+            </div>
+          </div>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-item"><span id="sentLabel">Money sent</span><strong id="sentTotal">₱0.00</strong></div>
+          <div class="summary-item"><span id="spentLabel">Money spent</span><strong id="spentTotal">₱0.00</strong></div>
+          <div class="summary-item" id="unreviewedItem"><span id="unreviewedLabel">Waiting review</span><strong id="unreviewedCount">0</strong></div>
+        </div>
+      </div>
+
+      <div id="moneyModal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="moneyModalTitle">
+        <div class="modal-card form-card">
+          <div class="sheet-head">
+            <h3 id="moneyModalTitle">Add money</h3>
+            <button id="moneyCloseBtn" class="ghost" type="button">Close</button>
+          </div>
+        <form id="addMoneyForm" class="form-grid">
+          <label>Amount sent (₱)
+            <input id="moneyAmount" type="number" step="0.01" placeholder="500.00" />
+          </label>
+          <label>Date
+            <input id="moneyDate" type="date" required />
+          </label>
+          <label class="wide">Note
+            <input id="moneyNote" type="text" maxlength="120" placeholder="Budget for groceries" />
+          </label>
+          <p id="moneyError" class="pin-error wide hidden" role="alert"></p>
+          <button class="primary" type="submit">Add money</button>
+        </form>
+        <div class="button-row">
+          <button id="loadExamplesBtn" type="button">Load example data</button>
+        </div>
+        </div>
+      </div>
+
+      <div id="spendModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="spendModalTitle">
+        <div class="sheet">
+          <div class="sheet-head">
+            <h2 id="spendModalTitle">Post spending</h2>
+            <button id="spendCloseBtn" class="ghost" type="button">Close</button>
+          </div>
+        <form id="addSpendingForm" class="form-grid">
+          <label>Amount (₱)
+            <input id="spendAmount" type="number" step="0.01" placeholder="150.00" />
+          </label>
+          <label>Date
+            <input id="spendDate" type="date" required />
+          </label>
+          <label class="wide">Explain what this was for
+            <textarea id="spendExplanation" rows="2" maxlength="240" placeholder="Rice and eggs for dinner"></textarea>
+          </label>
+          <label class="wide">📷 Add proof photos or video
+            <input id="proofFile" type="file" accept="image/*,video/*" multiple />
+          </label>
+          <div id="proofPreview" class="proof-preview wide hidden"></div>
+          <label>Category
+            <select id="spendCategory" required>
+              <option>Groceries/Food</option>
+              <option>Snacks/Drinks</option>
+              <option>Transport</option>
+              <option>School/Work</option>
+              <option>Load/Data</option>
+              <option>Household</option>
+              <option>Medicine</option>
+              <option selected>Other</option>
+            </select>
+          </label>
+          <label>Proof type
+            <select id="proofType" required>
+              <option>Receipt</option>
+              <option>Item photo</option>
+              <option>Payment screenshot</option>
+              <option>Ticket/Fare</option>
+              <option selected>Other proof</option>
+            </select>
+          </label>
+          <p class="muted small wide">Up to 6 photos and 6 videos.</p>
+          <p id="spendBalancePreview" class="spend-balance wide hidden"></p>
+          <p id="spendError" class="pin-error wide hidden" role="alert"></p>
+          <button class="primary wide" type="submit">Post spending</button>
+        </form>
+        </div>
+      </div>
+
+      <section class="card entries-card">
+        <div class="section-head">
+          <h2>Spending</h2>
+        </div>
+        <div id="entriesList" class="entries"></div>
+      </section>
+
+      <section class="tips-strip-wrap" aria-label="Budget tips">
+        <div class="tips-strip-head">
+          <span class="tips-strip-title" id="tipsStripTitle">💡 Budget Tips</span>
+          <button id="tipsSeeAllBtn" class="ghost small-btn" type="button">See all</button>
+        </div>
+        <div id="tipsStrip" class="tips-strip"></div>
+      </section>
+
+    </section>
+  </main>
+
+  <div id="summaryModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="summaryTitle">Month summary</h2>
+        <button id="summaryCloseBtn" class="ghost" type="button">Close</button>
+      </div>
+      <div class="summary-columns">
+        <div>
+          <h3>By person</h3>
+          <div id="personSummary" class="mini-list"></div>
+        </div>
+        <div>
+          <h3>By category</h3>
+          <div id="categorySummary" class="mini-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tipsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tipsTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="tipsTitle">💡 Budget Tips</h2>
+        <button id="closeTipsBtn" class="ghost" type="button">Close</button>
+      </div>
+      <div id="tipsFullList" class="tips"></div>
+    </div>
+  </div>
+
+  <div id="proofOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="proofTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="proofTitle">Proof</h2>
+        <button id="closeProofBtn" class="ghost" type="button">Close</button>
+      </div>
+      <div id="proofBody"></div>
+    </div>
+  </div>
+
+  <script src="config.js?v=86"></script>
+  <script>
+    (function () {
+      var orig = window.matchMedia.bind(window);
+      window.matchMedia = function (q) {
+        if (q.indexOf('display-mode: standalone') !== -1) {
+          return { matches: true, media: q, addEventListener: function () {}, removeEventListener: function () {}, addListener: function () {}, removeListener: function () {}, dispatchEvent: function () { return false; } };
+        }
+        return orig(q);
+      };
+      if (location.search.indexOf('reset=1') !== -1) { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} }
+    })();
+  </script>
+  <script src="app.js?v=86" defer></script>
+</body>
+</html>

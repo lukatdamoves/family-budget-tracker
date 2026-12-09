@@ -65,6 +65,7 @@
     if (raw.includes('invalid PIN')) return 'Wrong PIN. Please try again.';
     if (raw.includes('setup already done')) return 'Setup is already done. Please log in.';
     if (raw.includes('proof photo')) return 'Please attach a clear proof photo. If it is too large, move closer and retake it.';
+    if (raw.includes('insufficient_budget')) return 'Not enough budget for this amount.';
     if (raw.includes('Failed to fetch')) return 'Network problem. Check your internet connection and try again.';
     return raw;
   }
@@ -237,6 +238,7 @@
     $('addSpendingForm').addEventListener('submit', handleAddSpending);
     setupPullToRefresh();
     $('spendAmount').addEventListener('input', updateSpendBalancePreview);
+    $('spendDate').addEventListener('change', updateSpendBalancePreview);
     $('proofFile').addEventListener('change', renderProofPreview);
     $('loadExamplesBtn').addEventListener('click', handleLoadExamples);
     $('summaryBtn').addEventListener('click', () => { $('summaryModal').classList.remove('hidden'); navOpen('overlay', 'summaryModal'); });
@@ -1533,16 +1535,30 @@
     }
   }
 
+  function remainingForEntryDate(dateISO) {
+    const end = monthEndISO(monthOf(dateISO || todayISO()));
+    let sent = 0, spent = 0;
+    for (const e of state.entries) {
+      if (e.voided_at || e.entry_date > end) continue;
+      if (e.kind === 'sent') sent += e.amount_centavos;
+      else if (e.kind === 'spent') spent += e.amount_centavos;
+    }
+    return sent - spent;
+  }
+
   function updateSpendBalancePreview() {
     const box = $('spendBalancePreview');
-    const amt = parsePesoToCentavos($('spendAmount').value);
-    if (!amt) { box.classList.add('hidden'); return; }
-    const after = computeMonthData().remaining - amt;
+    const submitBtn = document.querySelector('#spendForm button[type="submit"]');
+    const amt = parsePesoOrZero($('spendAmount').value);
+    if (!amt) { box.classList.add('hidden'); if (submitBtn) submitBtn.disabled = false; return; }
+    const remaining = remainingForEntryDate($('spendDate').value);
+    const after = remaining - amt;
     box.classList.remove('hidden');
     box.classList.toggle('over', after < 0);
     box.textContent = after >= 0
       ? `Budget after posting: ${fmtPeso(after)}`
-      : `⚠️ This is ${fmtPeso(-after)} over the remaining budget (balance after posting: ${fmtPeso(after)}).`;
+      : `⚠️ Over budget by ${fmtPeso(-after)}. Remaining budget is ${fmtPeso(remaining)} — reduce the amount to post.`;
+    if (submitBtn) submitBtn.disabled = after < 0;
   }
 
   function renderProofPreview() {
@@ -1628,6 +1644,8 @@
     $('spendError').classList.add('hidden');
     const amountCentavosEarly = parsePesoOrZero($('spendAmount').value);
     if (!amountCentavosEarly || amountCentavosEarly <= 0) { showSpendError('Enter an amount greater than ₱0.'); return; }
+    const remainingNow = remainingForEntryDate($('spendDate').value);
+    if (amountCentavosEarly > remainingNow) { showSpendError(`Not enough budget. Remaining budget is ${fmtPeso(remainingNow)} — this is ${fmtPeso(amountCentavosEarly - remainingNow)} over.`); return; }
     if ($('spendExplanation').value.trim().length < 2) { showSpendError('Please explain what this was for.'); return; }
     const files = Array.from($('proofFile').files || []);
     if (!files.length) { showSpendError('Please attach proof of what you bought or used money for.'); return; }
