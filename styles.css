@@ -373,3 +373,4 @@ input, select, textarea { font-size: 16px; }
 .section-head.sibling-plus h2 { justify-self: start; }
 .section-head.sibling-plus .plus-wrap { justify-self: center; }
 .section-head.sibling-plus .plus-btn { width: 42px; height: 42px; min-height: 42px; }
+.section-head.sibling-plus .plus-menu { right: auto; left: 50%; margin-left: -93px; }

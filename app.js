@@ -1196,7 +1196,7 @@
     document.querySelector('.summary-grid').classList.toggle('two', siblingView);
     const plusWrapEl = document.querySelector('.plus-wrap');
     const sectionHeadEl = document.querySelector('.section-head');
-    if (siblingView) {
+    if (canSpend()) {
       sectionHeadEl.appendChild(plusWrapEl);
       sectionHeadEl.classList.add('sibling-plus');
     } else {
